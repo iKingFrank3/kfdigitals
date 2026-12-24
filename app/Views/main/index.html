@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<!--
+  ⚠ DEAD PAGE — no route serves this file ("/" renders funnel/home.php via
+  FunnelController::home). The pricing below ($47/$147/$297 care plans,
+  $297/$547 templates) is the RETIRED model. Do not copy it; delete this file
+  once confirmed unreachable in production.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="KF Digitals - Premium web solutions for businesses. Custom websites, templates, and digital services.">
+    <title>KF Digitals | Premium Web Solutions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81' },
+                        surface: { 50:'#f8fafc',100:'#f1f5f9',800:'#1e293b',900:'#0f172a',950:'#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-hero { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #312e81 70%, #4338ca 100%); }
+        .gradient-accent { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%); }
+        .gradient-text { background: linear-gradient(135deg, #c7d2fe 0%, #e0e7ff 40%, #fff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); }
+        .glass-light { background: rgba(255,255,255,0.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-6px); box-shadow: 0 25px 50px -12px rgba(99,102,241,0.25); }
+        .grid-bg { background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%236366f1' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animate-float-delayed { animation: float 6s ease-in-out 2s infinite; }
+        .animate-pulse-slow { animation: pulse 4s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20px)} }
+        @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:0.8} }
+        .fade-up { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+        .fade-up.visible { opacity: 1; transform: translateY(0); }
+        .nav-scrolled { background: rgba(15,23,42,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(99,102,241,0.2); }
+    </style>
+</head>
+<body class="bg-surface-950 text-white font-sans antialiased">
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 lg:h-20">
+                <a href="/" class="flex items-center gap-2 text-xl font-bold text-white">
+                    <div class="w-9 h-9 rounded-lg gradient-accent flex items-center justify-center">
+                        <i class="fas fa-code text-sm"></i>
+                    </div>
+                    <span>KF Digitals</span>
+                </a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="#services" class="text-sm font-medium text-gray-300 hover:text-white transition-colors">Services</a>
+                    <a href="#templates" class="text-sm font-medium text-gray-300 hover:text-white transition-colors">Templates</a>
+                    <a href="#pricing" class="text-sm font-medium text-gray-300 hover:text-white transition-colors">Pricing</a>
+                    <a href="#clients" class="text-sm font-medium text-gray-300 hover:text-white transition-colors">Clients</a>
+                    <a href="/login.php" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg gradient-accent hover:opacity-90 transition-opacity">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </a>
+                </div>
+                <button id="mobile-toggle" class="md:hidden text-white text-xl p-2">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-surface-900/98 backdrop-blur-xl border-t border-white/10">
+            <div class="px-4 py-6 space-y-4">
+                <a href="#services" class="block text-gray-300 hover:text-white font-medium py-2">Services</a>
+                <a href="#templates" class="block text-gray-300 hover:text-white font-medium py-2">Templates</a>
+                <a href="#pricing" class="block text-gray-300 hover:text-white font-medium py-2">Pricing</a>
+                <a href="#clients" class="block text-gray-300 hover:text-white font-medium py-2">Clients</a>
+                <a href="/login.php" class="block w-full text-center px-5 py-3 rounded-lg gradient-accent font-semibold">Login</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="gradient-hero relative min-h-screen flex items-center overflow-hidden">
+        <!-- Background Elements -->
+        <div class="absolute inset-0 grid-bg"></div>
+        <div class="absolute top-20 left-10 w-72 h-72 bg-brand-500/20 rounded-full blur-[100px] animate-pulse-slow"></div>
+        <div class="absolute bottom-20 right-10 w-96 h-96 bg-purple-600/15 rounded-full blur-[120px] animate-pulse-slow" style="animation-delay:2s"></div>
+        <div class="absolute top-1/3 right-1/4 w-48 h-48 bg-cyan-500/10 rounded-full blur-[80px] animate-pulse-slow" style="animation-delay:4s"></div>
+
+        <!-- Floating Glass Cards -->
+        <div class="hidden lg:block absolute top-32 right-20 glass rounded-2xl p-4 animate-float opacity-60">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center"><i class="fas fa-chart-line text-green-400"></i></div>
+                <div><div class="text-sm font-semibold">+340%</div><div class="text-xs text-gray-400">Traffic Growth</div></div>
+            </div>
+        </div>
+        <div class="hidden lg:block absolute bottom-40 left-16 glass rounded-2xl p-4 animate-float-delayed opacity-60">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-brand-500/20 flex items-center justify-center"><i class="fas fa-star text-brand-400"></i></div>
+                <div><div class="text-sm font-semibold">5.0 Rating</div><div class="text-xs text-gray-400">Client Reviews</div></div>
+            </div>
+        </div>
+
+        <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-28 pb-20">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-light text-sm font-medium text-brand-200 mb-8">
+                <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                Now accepting new clients for 2026
+            </div>
+            <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black leading-tight mb-6">
+                <span class="gradient-text">Premium Web Solutions</span><br>
+                <span class="text-white">for Modern Businesses</span>
+            </h1>
+            <p class="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+                Transform your online presence with stunning, high-performance websites. Industry-specific templates, AI-powered editing, and dedicated support.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+                <a href="#templates" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl gradient-accent text-white font-bold text-lg shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 hover:-translate-y-0.5 transition-all">
+                    <i class="fas fa-rocket"></i> Get Started
+                </a>
+                <a href="#templates" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl glass text-white font-bold text-lg hover:bg-white/10 transition-all">
+                    <i class="fas fa-eye"></i> View Templates
+                </a>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-6 text-sm text-gray-400">
+                <span class="flex items-center gap-2"><i class="fas fa-check-circle text-green-400"></i> Industry Templates</span>
+                <span class="flex items-center gap-2"><i class="fas fa-bolt text-yellow-400"></i> Fast Delivery</span>
+                <span class="flex items-center gap-2"><i class="fas fa-headset text-cyan-400"></i> Dedicated Support</span>
+                <span class="flex items-center gap-2"><i class="fas fa-robot text-purple-400"></i> AI-Powered</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="relative py-24 bg-surface-950 grid-bg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-16 fade-up">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-500/10 text-brand-400 mb-4">What We Do</span>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Our Services</h2>
+                <p class="text-gray-400 text-lg">Comprehensive web solutions tailored to your business needs.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 fade-up">
+                <div class="group glass rounded-2xl p-8 card-hover">
+                    <div class="w-14 h-14 rounded-xl bg-brand-500/15 flex items-center justify-center mb-6 group-hover:bg-brand-500/25 transition-colors">
+                        <i class="fas fa-palette text-2xl text-brand-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Website Design</h3>
+                    <p class="text-gray-400 leading-relaxed">Custom, professional website designs tailored to your brand identity and business goals.</p>
+                </div>
+                <div class="group glass rounded-2xl p-8 card-hover">
+                    <div class="w-14 h-14 rounded-xl bg-purple-500/15 flex items-center justify-center mb-6 group-hover:bg-purple-500/25 transition-colors">
+                        <i class="fas fa-code text-2xl text-purple-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Web Development</h3>
+                    <p class="text-gray-400 leading-relaxed">Full-stack development using modern technologies for fast, scalable web applications.</p>
+                </div>
+                <div class="group glass rounded-2xl p-8 card-hover">
+                    <div class="w-14 h-14 rounded-xl bg-cyan-500/15 flex items-center justify-center mb-6 group-hover:bg-cyan-500/25 transition-colors">
+                        <i class="fas fa-robot text-2xl text-cyan-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">AI Integration</h3>
+                    <p class="text-gray-400 leading-relaxed">Intelligent chatbots, AI-driven personalization, and smart content tools for your site.</p>
+                </div>
+                <div class="group glass rounded-2xl p-8 card-hover">
+                    <div class="w-14 h-14 rounded-xl bg-green-500/15 flex items-center justify-center mb-6 group-hover:bg-green-500/25 transition-colors">
+                        <i class="fas fa-server text-2xl text-green-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Hosting & Maintenance</h3>
+                    <p class="text-gray-400 leading-relaxed">Reliable managed hosting with ongoing support, backups, and performance monitoring.</p>
+                </div>
+                <div class="group glass rounded-2xl p-8 card-hover">
+                    <div class="w-14 h-14 rounded-xl bg-yellow-500/15 flex items-center justify-center mb-6 group-hover:bg-yellow-500/25 transition-colors">
+                        <i class="fas fa-search text-2xl text-yellow-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">SEO Optimization</h3>
+                    <p class="text-gray-400 leading-relaxed">Improve search visibility and attract organic traffic with data-driven SEO strategies.</p>
+                </div>
+                <div class="group glass rounded-2xl p-8 card-hover">
+                    <div class="w-14 h-14 rounded-xl bg-rose-500/15 flex items-center justify-center mb-6 group-hover:bg-rose-500/25 transition-colors">
+                        <i class="fas fa-shopping-cart text-2xl text-rose-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">E-Commerce</h3>
+                    <p class="text-gray-400 leading-relaxed">Complete online store solutions with payment processing, inventory, and order management.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Templates Section -->
+    <section id="templates" class="py-24 bg-surface-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-16 fade-up">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-purple-500/10 text-purple-400 mb-4">Ready To Launch</span>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Industry Templates</h2>
+                <p class="text-gray-400 text-lg">Professional, ready-to-customize templates designed for specific industries.</p>
+            </div>
+            <div class="relative fade-up">
+                <button id="tpl-prev" class="absolute -left-2 sm:-left-4 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-surface-800 border border-white/10 text-gray-400 hover:text-white hover:bg-brand-500/20 transition-all flex items-center justify-center shadow-lg"><i class="fas fa-chevron-left text-sm sm:text-base"></i></button>
+                <button id="tpl-next" class="absolute -right-2 sm:-right-4 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-surface-800 border border-white/10 text-gray-400 hover:text-white hover:bg-brand-500/20 transition-all flex items-center justify-center shadow-lg"><i class="fas fa-chevron-right text-sm sm:text-base"></i></button>
+                <div id="tpl-track" class="overflow-hidden">
+                    <div id="tpl-slider" class="flex gap-8 transition-transform duration-500 ease-in-out">
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-xs font-bold bg-brand-500 text-white">Popular</div>
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=600&h=400&fit=crop" alt="Legal Services" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">Legal Services</h4>
+                        <p class="text-gray-400 text-sm mb-4">For law firms and attorneys</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $497</span>
+                            <a href="https://sales.kfdigitals.com/templates/lawyers" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=600&h=400&fit=crop" alt="HVAC" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">HVAC & Home Services</h4>
+                        <p class="text-gray-400 text-sm mb-4">For service providers</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $297</span>
+                            <a href="https://sales.kfdigitals.com/templates/hvac" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1487754180451-c456f719a1fc?w=600&h=400&fit=crop" alt="Auto Shop" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">Auto Shop</h4>
+                        <p class="text-gray-400 text-sm mb-4">For auto repair & detailing</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $297</span>
+                            <a href="https://sales.kfdigitals.com/templates/autoshop" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&h=400&fit=crop" alt="Starter Business" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">Starter Business</h4>
+                        <p class="text-gray-400 text-sm mb-4">Perfect for any small business</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $97</span>
+                            <a href="https://sales.kfdigitals.com/templates/starter" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&h=400&fit=crop" alt="E-Commerce" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">E-Commerce & Retail</h4>
+                        <p class="text-gray-400 text-sm mb-4">For online stores</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $397</span>
+                            <a href="https://sales.kfdigitals.com/templates/ecommerce" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-xs font-bold bg-brand-500 text-white">Luxury</div>
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=600&h=400&fit=crop" alt="HVAC Luxury" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">HVAC Luxury</h4>
+                        <p class="text-gray-400 text-sm mb-4">Premium climate control services</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $397</span>
+                            <a href="https://sales.kfdigitals.com/templates/hvac-luxury" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-xs font-bold bg-brand-500 text-white">Luxury</div>
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1560066984-138dadb4c035?w=600&h=400&fit=crop" alt="Hairstylist" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">Hairstylist</h4>
+                        <p class="text-gray-400 text-sm mb-4">Luxury salon & hair artistry</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $247</span>
+                            <a href="https://sales.kfdigitals.com/templates/hairstylist" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden card-hover bg-surface-800 flex-shrink-0 lg:!w-[calc((100%-4rem)/3)] md:!w-[calc((100%-2rem)/2)]" style="width:calc((100% - 2rem)/1)">
+                    <div class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-xs font-bold bg-brand-500 text-white">Premium</div>
+                    <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1589391886645-d51941baf7fb?w=600&h=400&fit=crop" alt="Lawyers Prestige" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-surface-800 via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="text-lg font-bold mb-1">Lawyers Prestige</h4>
+                        <p class="text-gray-400 text-sm mb-4">Elite law firms & attorneys</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-brand-400 font-bold text-lg">From $597</span>
+                            <a href="https://sales.kfdigitals.com/templates/lawyers-prestige" class="px-4 py-2 rounded-lg border border-brand-500/40 text-brand-400 text-sm font-medium hover:bg-brand-500/10 transition-colors">Preview</a>
+                        </div>
+                    </div>
+                </div>
+                    </div>
+                </div>
+                <div class="flex justify-center gap-2 mt-6" id="tpl-dots"></div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+    (function(){
+        var slider=document.getElementById('tpl-slider'),cards=slider.children,idx=0;
+        var gap=32,perView=3;
+        function getPerView(){return window.innerWidth>=1024?3:window.innerWidth>=640?2:1;}
+        function getCardW(){var pv=getPerView();return(slider.parentElement.offsetWidth-(gap*(pv-1)))/pv;}
+        function getMax(){return Math.max(0,cards.length-getPerView());}
+        function slide(i){idx=Math.max(0,Math.min(i,getMax()));slider.style.transform='translateX(-'+(idx*(getCardW()+gap))+'px)';updateDots();}
+        function updateDots(){var dots=document.getElementById('tpl-dots');dots.innerHTML='';for(var d=0;d<=getMax();d++){var b=document.createElement('button');b.className='w-2.5 h-2.5 rounded-full transition-all '+(d===idx?'bg-brand-500 w-6':'bg-white/20 hover:bg-white/40');b.dataset.idx=d;b.onclick=function(){slide(+this.dataset.idx);};dots.appendChild(b);}}
+        document.getElementById('tpl-prev').onclick=function(){slide(idx-1);};
+        document.getElementById('tpl-next').onclick=function(){slide(idx+1);};
+        window.addEventListener('resize',function(){slide(idx);});
+        slide(0);
+    })();
+    </script>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-24 bg-surface-950 grid-bg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-16 fade-up">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-green-500/10 text-green-400 mb-4">Pricing</span>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Website Templates</h2>
+                <p class="text-gray-400 text-lg">Choose your industry template. Preview, customize, and launch your site today.</p>
+            </div>
+
+            <!-- Template Packages (Primary Product) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 fade-up mb-12">
+                <!-- Landing Page -->
+                <div class="glass rounded-2xl p-8 card-hover">
+                    <div class="w-14 h-14 rounded-xl bg-brand-500/15 flex items-center justify-center mb-6">
+                        <i class="fas fa-file-alt text-2xl text-brand-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Landing Page</h3>
+                    <div class="flex items-baseline gap-1 mb-1">
+                        <span class="text-sm text-gray-400">from</span>
+                        <span class="text-4xl font-black">$97</span>
+                        <span class="text-gray-400 text-sm">/one-time</span>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-6">Single-page website to capture leads</p>
+                    <ul class="space-y-3 mb-8 text-sm">
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">Professional single-page design</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">AI-powered customization</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">Mobile responsive</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">Contact form & SEO included</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">Setup & configuration included</span></li>
+                    </ul>
+                    <a href="#templates" class="block w-full text-center py-3 rounded-xl border border-brand-500/40 text-brand-400 font-semibold hover:bg-brand-500/10 transition-colors">View Templates</a>
+                </div>
+
+                <!-- Full Website (Featured) -->
+                <div class="relative rounded-2xl p-8 card-hover gradient-accent shadow-xl shadow-brand-500/20">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-400 text-surface-900 text-xs font-bold uppercase tracking-wider">Popular</div>
+                    <div class="w-14 h-14 rounded-xl bg-white/15 flex items-center justify-center mb-6">
+                        <i class="fas fa-globe text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Full Website</h3>
+                    <div class="flex items-baseline gap-1 mb-1">
+                        <span class="text-sm text-white/60">from</span>
+                        <span class="text-4xl font-black">$247</span>
+                        <span class="text-white/70 text-sm">/one-time</span>
+                    </div>
+                    <p class="text-white/80 text-sm mb-6">Multi-page site with service pages</p>
+                    <ul class="space-y-3 mb-8 text-sm">
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">Everything in Landing Page</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">Up to 5 service pages</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">About & team section</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">Testimonials & reviews</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">Setup & configuration included</span></li>
+                    </ul>
+                    <a href="#templates" class="block w-full text-center py-3 rounded-xl bg-white text-brand-600 font-bold hover:bg-gray-100 transition-colors">View Templates</a>
+                </div>
+
+                <!-- Custom Development -->
+                <div class="glass rounded-2xl p-8 card-hover border border-purple-500/20">
+                    <div class="w-14 h-14 rounded-xl bg-purple-500/15 flex items-center justify-center mb-6">
+                        <i class="fas fa-code text-2xl text-purple-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Custom Development</h3>
+                    <div class="flex items-baseline gap-1 mb-1">
+                        <span class="text-3xl font-black">Contact Sales</span>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-6">Fully custom website built to spec</p>
+                    <ul class="space-y-3 mb-8 text-sm">
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">Custom website development</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">Dedicated web development manager</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">Unlimited pages & features</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">E-commerce & integrations</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">Priority 24/7 support</span></li>
+                        <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">Full analytics & SEO suite</span></li>
+                    </ul>
+                    <a href="help.html" class="block w-full text-center py-3 rounded-xl border border-purple-500/40 text-purple-400 font-semibold hover:bg-purple-500/10 transition-colors">Contact Sales</a>
+                </div>
+            </div>
+
+            <!-- Hosting & Maintenance Plans (Required) -->
+            <div class="fade-up">
+                <div class="text-center max-w-2xl mx-auto mb-12">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-cyan-500/10 text-cyan-400 mb-4">Required with every template</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold mb-3">Hosting & Maintenance Plans</h3>
+                    <p class="text-gray-400">Every website needs reliable hosting. Choose the plan that keeps your site running smoothly.</p>
+                </div>
+
+                <!-- Plan Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start mb-12">
+                    <!-- Essential -->
+                    <div class="glass rounded-2xl p-6 card-hover">
+                        <h4 class="text-lg font-bold mb-2">Essential</h4>
+                        <div class="flex items-baseline gap-1 mb-1">
+                            <span class="text-3xl font-black">$47</span>
+                            <span class="text-gray-400 text-sm">/month</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mb-5">Reliable hosting, SSL, monthly backups, basic support</p>
+                        <ul class="space-y-2 mb-6 text-sm">
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">Professional hosting</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">SSL certificate</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">Monthly backups</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5"></i><span class="text-gray-300">Basic support</span></li>
+                        </ul>
+                        <a href="#templates" class="block w-full text-center py-2.5 rounded-xl border border-brand-500/40 text-brand-400 text-sm font-semibold hover:bg-brand-500/10 transition-colors">Select Plan</a>
+                    </div>
+
+                    <!-- Growth -->
+                    <div class="relative rounded-2xl p-6 card-hover gradient-accent shadow-lg shadow-brand-500/20">
+                        <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-cyan-400 text-surface-900 text-xs font-bold uppercase tracking-wider">Popular</div>
+                        <h4 class="text-lg font-bold mb-2">Growth</h4>
+                        <div class="flex items-baseline gap-1 mb-1">
+                            <span class="text-3xl font-black">$147</span>
+                            <span class="text-white/70 text-sm">/month</span>
+                        </div>
+                        <p class="text-white/80 text-sm mb-5">AI chatbot, priority support & analytics</p>
+                        <ul class="space-y-2 mb-6 text-sm">
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">Everything in Essential</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-star text-yellow-300 mt-0.5 text-xs"></i><span class="text-white font-semibold">AI Chatbot / Virtual Receptionist</span></li>
+                            <li class="flex items-start gap-2"><span class="text-white/50 text-xs ml-5">Captures leads 24/7 — even after hours</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">Priority support (24hr response)</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-white/90 mt-0.5"></i><span class="text-white/90">Analytics dashboard</span></li>
+                        </ul>
+                        <a href="#templates" class="block w-full text-center py-2.5 rounded-xl bg-white text-brand-600 text-sm font-bold hover:bg-gray-100 transition-colors">Select Plan</a>
+                    </div>
+
+                    <!-- Pro -->
+                    <div class="glass rounded-2xl p-6 card-hover border border-purple-500/20">
+                        <h4 class="text-lg font-bold mb-2">Pro</h4>
+                        <div class="flex items-baseline gap-1 mb-1">
+                            <span class="text-3xl font-black">$297</span>
+                            <span class="text-gray-400 text-sm">/month</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mb-5">Unlimited access & 24/7 support</p>
+                        <ul class="space-y-2 mb-6 text-sm">
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">Everything in Growth</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-crown text-yellow-400 mt-0.5 text-xs"></i><span class="text-white font-semibold">Unlimited template access</span></li>
+                            <li class="flex items-start gap-2"><span class="text-gray-400 text-xs ml-5">Switch layouts or industries — no redesign fees</span></li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-purple-400 mt-0.5"></i><span class="text-gray-300">24/7 priority support</span></li>
+                        </ul>
+                        <a href="#templates" class="block w-full text-center py-2.5 rounded-xl border border-purple-500/40 text-purple-400 text-sm font-semibold hover:bg-purple-500/10 transition-colors">Select Plan</a>
+                    </div>
+                </div>
+
+        </div>
+        
+        <!-- Add-Ons Section -->
+        <div class="mt-12">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-blue-500/10 text-blue-400 mb-4">Add-Ons</span>
+                <h3 class="text-2xl font-bold mb-2">Enhance Your Website</h3>
+                <p class="text-gray-400">Powerful add-ons to extend your website functionality</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                <div class="bg-surface-800 rounded-xl p-6 border border-white/5 hover:border-brand-500/20 transition-all group">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-handshake text-white text-lg"></i>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">Web Consultation</h4>
+                    <p class="text-gray-400 text-sm mb-4">One-on-one strategy session to plan your website</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-green-400 font-bold">$97</span>
+                        <span class="text-xs text-gray-500">One-time</span>
+                    </div>
+                </div>
+                <div class="bg-surface-800 rounded-xl p-6 border border-white/5 hover:border-brand-500/20 transition-all group">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-comments text-white text-lg"></i>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">Website Chatbot</h4>
+                    <p class="text-gray-400 text-sm mb-4">AI-powered customer service chatbot</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-blue-400 font-bold">$47</span>
+                        <span class="text-xs text-gray-500">/month</span>
+                    </div>
+                </div>
+                <div class="bg-surface-800 rounded-xl p-6 border border-white/5 hover:border-brand-500/20 transition-all group">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-shopping-cart text-white text-lg"></i>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">E-Commerce</h4>
+                    <p class="text-gray-400 text-sm mb-4">Online store with payment processing</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-orange-400 font-bold">$27</span>
+                        <span class="text-xs text-gray-500">/month</span>
+                    </div>
+                </div>
+                <div class="bg-surface-800 rounded-xl p-6 border border-white/5 hover:border-brand-500/20 transition-all group">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-500 to-indigo-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-blog text-white text-lg"></i>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">Blog</h4>
+                    <p class="text-gray-400 text-sm mb-4">Professional blog for your website</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-teal-400 font-bold">Free</span>
+                        <span class="text-xs text-gray-500">with any plan</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-16">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-yellow-500/10 text-yellow-400 mb-4">Testimonials</span>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Trusted by Businesses</h2>
+                <p class="text-gray-400 text-lg">Join businesses that trust KF Digitals for their web solutions.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 fade-up">
+                <div class="glass rounded-2xl p-8 card-hover">
+                    <div class="flex gap-1 text-yellow-400 mb-4">
+                        <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                    </div>
+                    <p class="text-gray-300 leading-relaxed mb-6">"KF Digitals created a professional website that perfectly represents our law firm. The attention to detail and client-focused approach exceeded our expectations."</p>
+                    <div class="flex items-center gap-3">
+                        <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=100&h=100&fit=crop" alt="Marie Guerrier Allen" class="w-12 h-12 rounded-full object-cover ring-2 ring-brand-500/30">
+                        <div>
+                            <div class="font-semibold text-sm"><a href="https://marieallen.com/" target="_blank" class="hover:text-brand-400 transition-colors">Marie Guerrier Allen</a></div>
+                            <div class="text-gray-400 text-xs">The Law Office of Marie Guerrier Allen</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl p-8 card-hover">
+                    <div class="flex gap-1 text-yellow-400 mb-4">
+                        <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                    </div>
+                    <p class="text-gray-300 leading-relaxed mb-6">"Our online booking system and website have transformed how we connect with clients. The custom features make managing appointments seamless!"</p>
+                    <div class="flex items-center gap-3">
+                        <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=100&h=100&fit=crop" alt="Soda African Hair Braiding" class="w-12 h-12 rounded-full object-cover ring-2 ring-brand-500/30">
+                        <div>
+                            <div class="font-semibold text-sm"><a href="https://sodaafricanhairbraiding.com/" target="_blank" class="hover:text-brand-400 transition-colors">Soda African Hair Braiding</a></div>
+                            <div class="text-gray-400 text-xs">Hair Braiding Salon</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl p-8 card-hover">
+                    <div class="flex gap-1 text-yellow-400 mb-4">
+                        <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                    </div>
+                    <p class="text-gray-300 leading-relaxed mb-6">"The event management website KF Digitals built for us handles everything from bookings to payments. Our clients love the user-friendly interface!"</p>
+                    <div class="flex items-center gap-3">
+                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop" alt="519 Venue" class="w-12 h-12 rounded-full object-cover ring-2 ring-brand-500/30">
+                        <div>
+                            <div class="font-semibold text-sm"><a href="https://519venue.com/" target="_blank" class="hover:text-brand-400 transition-colors">519 Venue</a></div>
+                            <div class="text-gray-400 text-xs">Event Venue</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section id="contact" class="py-24 gradient-hero relative overflow-hidden">
+        <div class="absolute inset-0 grid-bg"></div>
+        <div class="absolute top-10 left-1/4 w-64 h-64 bg-brand-500/20 rounded-full blur-[100px]"></div>
+        <div class="absolute bottom-10 right-1/4 w-64 h-64 bg-purple-500/15 rounded-full blur-[100px]"></div>
+        <div class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center fade-up">
+            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-6">Find the Perfect Template for Your Business</h2>
+            <p class="text-gray-400 text-lg mb-10 max-w-xl mx-auto">Browse our industry-specific templates, customize with AI, and launch your professional website today.</p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="#templates" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-white text-surface-900 font-bold text-lg hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-eye"></i> Browse Templates
+                </a>
+                <a href="help.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl glass text-white font-bold text-lg hover:bg-white/10 transition-colors">
+                    <i class="fas fa-headset"></i> Contact Sales
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-16 bg-surface-950 border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+                <div>
+                    <a href="/" class="flex items-center gap-2 text-lg font-bold text-white mb-4">
+                        <div class="w-8 h-8 rounded-lg gradient-accent flex items-center justify-center"><i class="fas fa-code text-xs"></i></div>
+                        KF Digitals
+                    </a>
+                    <p class="text-gray-400 text-sm leading-relaxed">Premium web solutions for modern businesses. Transform your online presence with our expert team.</p>
+                </div>
+                <div>
+                    <h5 class="font-semibold mb-4">Services</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#services" class="text-gray-400 hover:text-white transition-colors">Web Design</a></li>
+                        <li><a href="#services" class="text-gray-400 hover:text-white transition-colors">Development</a></li>
+                        <li><a href="#services" class="text-gray-400 hover:text-white transition-colors">AI Integration</a></li>
+                        <li><a href="#services" class="text-gray-400 hover:text-white transition-colors">E-Commerce</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-semibold mb-4">Company</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#pricing" class="text-gray-400 hover:text-white transition-colors">Pricing</a></li>
+                        <li><a href="#templates" class="text-gray-400 hover:text-white transition-colors">Templates</a></li>
+                        <li><a href="/help" class="text-gray-400 hover:text-white transition-colors">Help Center</a></li>
+                        <li><a href="#contact" class="text-gray-400 hover:text-white transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-semibold mb-4">Legal</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="/privacy" class="text-gray-400 hover:text-white transition-colors">Privacy Policy</a></li>
+                        <li><a href="/terms" class="text-gray-400 hover:text-white transition-colors">Terms of Service</a></li>
+                        <li><a href="/cookies" class="text-gray-400 hover:text-white transition-colors">Cookie Policy</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-semibold mb-4">Connect</h5>
+                    <div class="flex gap-3">
+                        <a href="#" class="w-10 h-10 rounded-lg glass flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-all"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-lg glass flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-all"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-lg glass flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-all"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-lg glass flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-all"><i class="fab fa-twitter"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-white/5 pt-8 text-center">
+                <p class="text-gray-500 text-sm">&copy; 2026 KF Digitals. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // Navbar scroll effect
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('nav-scrolled', window.scrollY > 50);
+        });
+
+        // Mobile menu toggle
+        const toggle = document.getElementById('mobile-toggle');
+        const menu = document.getElementById('mobile-menu');
+        toggle.addEventListener('click', () => {
+            menu.classList.toggle('hidden');
+            const icon = toggle.querySelector('i');
+            icon.classList.toggle('fa-bars');
+            icon.classList.toggle('fa-times');
+        });
+
+        // Close mobile menu on link click
+        menu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                menu.classList.add('hidden');
+                const icon = toggle.querySelector('i');
+                icon.classList.add('fa-bars');
+                icon.classList.remove('fa-times');
+            });
+        });
+
+        // Fade-up animation on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+        document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+    })();
+    </script>
+</body>
+</html>

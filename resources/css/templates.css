@@ -1,0 +1,397 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Template engine theme layer — the ONLY stylesheet rendered sites load.
+   Colors come from --c-* variables set inline by TemplateRenderer, so one
+   file serves every template × palette combination.
+   ========================================================================== */
+
+@layer components {
+
+  .t-site {
+    @apply antialiased;
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--f-body);
+    line-height: 1.6;
+  }
+  .t-wrap  { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .t-narrow { max-width: 46rem; }
+  .t-center { @apply text-center; }
+  .t-center-x { @apply justify-center; }
+  .t-mute  { color: var(--c-muted); }
+  .t-serif { font-family: var(--f-heading); }
+
+  /* ---------- nav ---------- */
+  .t-nav {
+    @apply sticky top-0 z-40 border-b;
+    background: var(--c-bg);
+    border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  }
+  .t-nav-row { @apply flex h-16 items-center justify-between gap-4; }
+  .t-nav-brand { @apply flex items-center gap-2.5 font-bold no-underline; font-family: var(--f-heading); color: var(--c-ink); }
+  .t-nav-logo  { @apply h-9 w-9 rounded-md object-contain; }
+  .t-nav-mark  {
+    @apply flex h-9 w-9 items-center justify-center rounded-md text-base font-bold;
+    background: var(--c-primary); color: var(--c-on-primary);
+  }
+  .t-nav-name  { @apply text-lg tracking-tight; }
+  .t-nav-links { @apply hidden items-center gap-6 md:flex; }
+  .t-nav-link  {
+    @apply text-sm font-medium no-underline opacity-80 transition-opacity hover:opacity-100;
+    color: var(--c-ink);
+  }
+  .t-nav-link--on { @apply opacity-100 underline underline-offset-8; text-decoration-color: var(--c-primary); text-decoration-thickness: 2px; }
+  .t-nav-right { @apply flex items-center gap-3; }
+  .t-nav-burger { @apply flex h-10 w-10 flex-col items-center justify-center gap-1.5 md:hidden; background: none; border: 0; cursor: pointer; }
+  .t-nav-burger span { @apply block h-0.5 w-5; background: var(--c-ink); }
+  .t-nav-open {
+    @apply flex absolute left-0 right-0 top-16 flex-col gap-1 p-4 shadow-lg;
+    background: var(--c-bg);
+    border-bottom: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  }
+
+  /* ---------- buttons ---------- */
+  .t-btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold no-underline transition-transform hover:-translate-y-0.5;
+    border-radius: var(--t-radius);
+  }
+  .t-btn--sm { @apply px-3.5 py-1.5 text-xs; }
+  .t-btn--lg { @apply px-7 py-3.5 text-base; }
+  .t-btn--primary    { background: var(--c-primary); color: var(--c-on-primary); }
+  .t-btn--on-primary { background: var(--c-on-primary); color: var(--c-primary); }
+  .t-btn--ghost {
+    color: var(--c-ink);
+    border: 1px solid color-mix(in srgb, var(--c-ink) 25%, transparent);
+    background: transparent;
+  }
+  .t-btn--ghost-light { color: var(--c-on-primary); border: 1px solid color-mix(in srgb, var(--c-on-primary) 45%, transparent); background: transparent; }
+  .t-btn--line { color: var(--c-primary); border: 1px solid var(--c-primary); background: transparent; }
+  /* Call CTA follows the selected primary color, not accent. */
+  .t-btn--call { background: var(--c-primary); color: var(--c-on-primary); }
+
+  /* ---------- hero ---------- */
+  .t-hero { @apply relative overflow-hidden; }
+  .t-hero--img::before {
+    content: ''; @apply absolute inset-0;
+    background-image: var(--hero-img);
+    background-size: cover; background-position: center;
+  }
+  .t-hero--img::after {
+    content: ''; @apply absolute inset-0;
+    background: linear-gradient(105deg, color-mix(in srgb, var(--c-bg) 88%, transparent) 30%, color-mix(in srgb, var(--c-bg) 55%, transparent));
+  }
+  .t-hero-in { @apply relative z-10 py-20 sm:py-28; }
+  .t-hero--urgent .t-hero-in { @apply max-w-3xl; }
+  .t-hero-h {
+    @apply mt-4 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl;
+    font-family: var(--f-heading);
+  }
+  .t-hero-sub { @apply mt-5 max-w-xl text-lg opacity-90; }
+  .t-hero-ctas { @apply mt-8 flex flex-wrap items-center gap-3; }
+  .t-hero-city { @apply mt-4 text-sm; color: var(--c-muted); }
+  /* Photo heroes: keep text readable over busy photos */
+  .t-hero--img .t-hero-h,
+  .t-hero--img .t-hero-sub,
+  .t-hero--img .t-hero-city { text-shadow: 0 1px 3px color-mix(in srgb, var(--c-bg) 60%, transparent); }
+  .t-pill {
+    @apply inline-flex items-center gap-2 px-4 py-1.5 text-xs font-bold uppercase tracking-widest;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c-primary) 18%, transparent);
+    color: var(--c-primary);
+  }
+  .t-kicker {
+    @apply text-xs font-semibold uppercase tracking-[0.22em];
+    color: var(--c-accent);
+  }
+  .t-hero-split { @apply grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-2; }
+  .t-hero-copy .t-hero-h { @apply mt-3 font-normal sm:text-5xl lg:text-[3.4rem]; }
+  .t-hero-photo { @apply w-full rounded-xl object-cover shadow-2xl; aspect-ratio: 4/3; border-radius: var(--t-radius); }
+  .t-center .t-hero-sub { @apply mx-auto; }
+
+  /* ---------- sections ---------- */
+  .t-sec { @apply py-16 sm:py-20; }
+  .t-alt { background: var(--c-surface); }
+  .t-sec-h {
+    @apply text-3xl font-bold tracking-tight sm:text-4xl;
+    font-family: var(--f-heading);
+  }
+  .t-sec-sub { @apply mt-3 max-w-2xl text-lg; color: var(--c-muted); }
+  .t-banner { @apply py-12 sm:py-16; border-bottom: 1px solid color-mix(in srgb, var(--c-ink) 8%, transparent); }
+  .t-banner h1 { @apply mt-2 text-3xl font-bold sm:text-4xl; font-family: var(--f-heading); }
+  .t-crumbs { @apply text-sm; color: var(--c-muted); }
+  .t-crumbs a { color: var(--c-primary); @apply no-underline; }
+
+  /* ---------- cards / rows / grid ---------- */
+  .t-cards { @apply mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3; }
+  .t-card {
+    @apply p-6;
+    background: var(--c-surface);
+    border-radius: var(--t-radius);
+    border: 1px solid color-mix(in srgb, var(--c-ink) 7%, transparent);
+  }
+  .t-card--link { @apply block no-underline transition-transform hover:-translate-y-1 hover:shadow-lg; color: inherit; }
+  .t-card-ico { @apply text-2xl; }
+  .t-card-t { @apply mt-3 text-lg font-bold; font-family: var(--f-heading); }
+  .t-card-x { @apply mt-2 text-sm; color: var(--c-muted); }
+  .t-card-more { @apply mt-3 inline-block text-sm font-semibold; color: var(--c-primary); }
+  .t-rows { @apply mt-10 divide-y; border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent); }
+  .t-row {
+    @apply flex items-start gap-6 py-7;
+    border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  }
+  .t-row--link { @apply no-underline transition-colors; color: inherit; }
+  .t-row--link:hover .t-row-t { color: var(--c-primary); }
+  .t-row-no { @apply pt-1 text-sm font-semibold; color: var(--c-accent); font-family: var(--f-heading); }
+  .t-row-t { @apply text-xl; font-family: var(--f-heading); }
+  .t-row-x { @apply mt-1 max-w-xl text-sm; color: var(--c-muted); }
+  .t-row-arrow { @apply ml-auto self-center text-xl; color: var(--c-accent); }
+
+  /* services/columns — two-column index of practice areas (Counsel) */
+  .t-svc-cols { @apply mt-10 grid gap-x-12 gap-y-10 md:grid-cols-2; }
+  .t-svc {
+    @apply border-t pt-6;
+    border-color: color-mix(in srgb, var(--c-ink) 12%, transparent);
+  }
+  .t-svc--link { @apply block no-underline transition-colors; color: inherit; }
+  .t-svc--link:hover .t-svc-t { color: var(--c-primary); }
+  .t-svc-t { @apply text-2xl; font-family: var(--f-heading); }
+  .t-svc-x { @apply mt-2 max-w-md text-sm leading-relaxed; color: var(--c-muted); }
+  .t-svc-more { @apply mt-3 inline-block text-sm font-semibold; color: var(--c-primary); }
+  .t-grid { @apply mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3; }
+  .t-g-item { @apply relative overflow-hidden; border-radius: var(--t-radius); }
+  .t-g-img { @apply h-48 w-full object-cover sm:h-56; }
+  .t-g-cap { @apply absolute inset-x-0 bottom-0 px-3 py-2 text-xs text-white; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+
+  /* gallery/masonry — CSS-columns portfolio wall, captions on hover (Atelier) */
+  .t-masonry { @apply mt-10 gap-4 columns-2 sm:columns-3; }
+  .t-m-item { @apply relative mb-4 overflow-hidden break-inside-avoid; border-radius: var(--t-radius); }
+  .t-m-img { @apply w-full; }
+  .t-m-cap {
+    @apply absolute inset-x-0 bottom-0 px-3 py-2 text-xs text-white opacity-0 transition-opacity duration-300;
+    background: linear-gradient(transparent, rgba(0,0,0,.65));
+  }
+  .t-m-item:hover .t-m-cap, .t-m-item:focus-within .t-m-cap { @apply opacity-100; }
+
+  /* ---------- stats ---------- */
+  .t-stats { @apply py-10; background: var(--c-primary); }
+  .t-stats .t-stat-n, .t-stats .t-stat-l { color: var(--c-on-primary); }
+  .t-stats-row { @apply grid grid-cols-2 gap-8 text-center sm:grid-cols-4; }
+  .t-stat-n { @apply text-3xl font-extrabold sm:text-4xl; font-family: var(--f-heading); }
+  .t-stat-l { @apply mt-1 text-sm opacity-80; }
+  .t-stats-min .t-stat-n { color: var(--c-accent); }
+
+  /* ---------- reviews ---------- */
+  .t-review blockquote { @apply m-0; }
+  .t-review-x { @apply mt-3 text-base; }
+  .t-review figcaption { @apply mt-4 flex flex-wrap items-center gap-2 text-sm; }
+  .t-review-n { @apply font-semibold; }
+  .t-review-l { color: var(--c-muted); }
+  .t-stars { color: var(--c-accent); @apply tracking-widest; }
+  .t-stars-off { @apply opacity-30; }
+  .t-quotes { @apply mt-12 grid gap-10 md:grid-cols-2; }
+  .t-quote { @apply relative pl-10; }
+  .t-quote-mark {
+    @apply absolute -left-1 -top-4 text-7xl;
+    color: var(--c-accent); font-family: var(--f-heading); opacity: .5;
+  }
+  .t-quote-x { @apply mt-3 text-xl leading-relaxed m-0; font-family: var(--f-heading); }
+  .t-quote figcaption { @apply mt-4 text-sm; }
+  .t-demo-note { @apply mt-2 text-sm italic; color: var(--c-muted); }
+  .t-demo-badge {
+    @apply rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider;
+    background: color-mix(in srgb, var(--c-accent) 18%, transparent);
+    color: var(--c-accent);
+  }
+
+  /* ---------- split / prose ---------- */
+  .t-split { @apply grid items-center gap-10 lg:grid-cols-2; }
+  .t-photo { @apply w-full object-cover shadow-xl; border-radius: var(--t-radius); aspect-ratio: 4/3; }
+  .t-prose p { @apply mt-4 first:mt-0; color: var(--c-muted); }
+  .t-prose .t-wrap { @apply px-0; }
+
+  /* ---------- faq ---------- */
+  .t-faqs { @apply mt-8 divide-y; border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent); }
+  .t-faq { @apply py-5; border-color: color-mix(in srgb, var(--c-ink) 10%, transparent); }
+  .t-faq summary { @apply cursor-pointer text-lg font-semibold list-none; }
+  .t-faq summary::-webkit-details-marker { display: none; }
+  .t-faq summary::after { content: '+'; @apply float-right text-xl; color: var(--c-primary); }
+  .t-faq[open] summary::after { content: '–'; }
+  .t-faq-a { @apply mt-3; color: var(--c-muted); }
+
+  /* ---------- team ---------- */
+  .t-member { @apply text-center; }
+  .t-member-img { @apply mx-auto h-28 w-28 rounded-full object-cover; }
+  .t-member-n { @apply mt-4 font-bold; }
+  .t-member-r { @apply text-sm; color: var(--c-muted); }
+
+  /* ---------- cta ---------- */
+  .t-cta { @apply py-16 sm:py-20; background: var(--c-primary); color: var(--c-on-primary); }
+  .t-cta-in { @apply flex flex-wrap items-center justify-between gap-8; }
+  .t-cta-h { @apply text-3xl font-extrabold sm:text-4xl; font-family: var(--f-heading); }
+  .t-cta-sub { @apply mt-2 max-w-xl opacity-85; }
+  .t-cta-btns { @apply flex flex-wrap gap-3; }
+  .t-cta-el { @apply text-center; }
+  .t-cta-el .t-sec-sub { @apply mx-auto; }
+
+  /* ---------- contact ---------- */
+  .t-contact { @apply grid gap-10 lg:grid-cols-2; }
+  .t-contact-list { @apply mt-6 space-y-3 list-none p-0; }
+  .t-contact-list li { @apply flex items-center gap-3; }
+  .t-ci { @apply text-lg; }
+  .t-contact-v { @apply font-medium no-underline; color: var(--c-ink); }
+  a.t-contact-v:hover { color: var(--c-primary); }
+  .t-form { @apply p-7; background: var(--c-surface); border-radius: var(--t-radius); border: 1px solid color-mix(in srgb, var(--c-ink) 8%, transparent); }
+  .t-form-h { @apply mb-5 text-xl font-bold; font-family: var(--f-heading); }
+  .t-form input, .t-form textarea, .t-book-form input {
+    @apply mb-3 w-full px-4 py-3 text-base outline-none;
+    background: var(--c-bg); color: var(--c-ink);
+    border: 1px solid color-mix(in srgb, var(--c-ink) 15%, transparent);
+    border-radius: var(--t-radius);
+  }
+  .t-form input:focus, .t-form textarea:focus, .t-book-form input:focus { border-color: var(--c-primary); }
+  .t-form-done, .t-book-done { @apply mt-3 text-sm font-semibold; color: var(--c-primary); }
+  .t-book { @apply mt-8 p-5; background: var(--c-surface); border-radius: var(--t-radius); border: 1px solid color-mix(in srgb, var(--c-ink) 8%, transparent); }
+  .t-book-t { @apply mb-3 font-bold; }
+
+  /* ---------- blog/shop ---------- */
+  .t-post-img { @apply -m-6 mb-4 h-44 w-[calc(100%+3rem)] max-w-none object-cover; border-radius: var(--t-radius) var(--t-radius) 0 0; }
+  .t-price { @apply mt-3 text-lg font-bold; color: var(--c-primary); }
+  .t-detail-ico { @apply text-4xl; }
+  .t-price--lg { @apply mt-4 text-2xl; }
+  .t-price { @apply mt-1; }
+  .t-map { @apply mt-6 overflow-hidden; border-radius: var(--t-radius); border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent); }
+  .t-map iframe { @apply block h-64 w-full border-0; }
+
+  /* ---------- footer ---------- */
+  .t-foot { @apply mt-0 border-t py-12; border-color: color-mix(in srgb, var(--c-ink) 10%, transparent); }
+  .t-foot-brand { @apply text-lg font-bold; font-family: var(--f-heading); }
+  .t-foot-links { @apply mt-4 flex flex-wrap gap-x-6 gap-y-2; }
+  .t-foot-links a { @apply text-sm no-underline; color: var(--c-muted); }
+  .t-foot-links a:hover { color: var(--c-primary); }
+  .t-foot-line { @apply mt-4 text-sm; color: var(--c-muted); }
+  .t-foot-fine { @apply mt-6 text-xs; color: var(--c-muted); }
+
+  /* ---------- widgets ---------- */
+  /* Compact pill, tight to the corner — big enough to tap, small enough
+     not to cover page CTAs behind it. */
+  .t-chat {
+    @apply fixed bottom-4 right-4 z-50 flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold shadow-xl;
+    border-radius: 999px; border: 0; cursor: pointer;
+    background: var(--c-primary); color: var(--c-on-primary);
+  }
+  .t-chat-dot { @apply h-2 w-2 rounded-full bg-green-400; }
+
+  /* Preview demo chat — opened by the .t-chat pill; the real chatbot JS
+     loads on live sites and draws its own widget instead. */
+  .t-chat-panel {
+    @apply fixed bottom-20 right-5 z-50 flex w-80 flex-col overflow-hidden shadow-2xl;
+    max-width: calc(100vw - 40px); height: 380px; max-height: calc(100vh - 120px);
+    border-radius: var(--t-radius); background: var(--c-surface);
+    border: 1px solid color-mix(in srgb, var(--c-ink) 12%, transparent);
+    transform-origin: bottom right;
+  }
+  .t-chat-panel[hidden] { display: none; }
+  .t-chat-head {
+    @apply flex items-center justify-between px-4 py-3 text-sm font-bold;
+    background: var(--c-primary); color: var(--c-on-primary);
+  }
+  .t-chat-x { @apply cursor-pointer border-0 bg-transparent text-base opacity-80 hover:opacity-100; color: var(--c-on-primary); }
+  .t-chat-msgs { @apply flex flex-1 flex-col gap-2 overflow-y-auto p-3 text-sm; color: var(--c-ink); }
+  .t-chat-msg { @apply max-w-[85%] rounded-xl px-3 py-2; background: color-mix(in srgb, var(--c-ink) 8%, transparent); }
+  .t-chat-msg--me { @apply self-end; background: var(--c-primary); color: var(--c-on-primary); }
+  .t-chat-msg--note { @apply mx-auto max-w-full text-center text-xs; color: var(--c-muted); }
+  .t-chat-row { @apply flex gap-2 border-t p-3; border-color: color-mix(in srgb, var(--c-ink) 12%, transparent); }
+  .t-chat-in {
+    @apply flex-1 border-0 bg-transparent text-sm outline-none; color: var(--c-ink);
+  }
+  .t-chat-send { @apply cursor-pointer border-0 bg-transparent text-sm font-bold; color: var(--c-primary); }
+
+  /* ---------- booking modal (site-wide, outside <main>) ---------- */
+  .t-modal {
+    @apply fixed inset-0 z-[80] flex items-center justify-center p-4;
+    background: color-mix(in srgb, var(--c-ink) 55%, transparent);
+    font-family: var(--f-body);
+  }
+  .t-modal[hidden] { display: none; }
+  .t-modal-card {
+    @apply relative w-full max-w-md p-6 shadow-2xl;
+    border-radius: var(--t-radius);
+    background: var(--c-surface); color: var(--c-ink);
+    max-height: calc(100vh - 40px); overflow-y: auto;
+  }
+  .t-modal-x {
+    @apply absolute right-3 top-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-xl leading-none;
+    color: var(--c-muted);
+  }
+  .t-modal-x:hover { color: var(--c-ink); }
+  .t-modal-h { @apply mb-4 pr-8 text-xl font-bold; font-family: var(--f-heading); color: var(--c-ink); }
+  .t-modal-form { @apply flex flex-col gap-3; }
+  .t-modal-form .t-input {
+    @apply w-full border px-3 py-2 text-sm outline-none;
+    border-radius: var(--t-radius);
+    border-color: color-mix(in srgb, var(--c-ink) 18%, transparent);
+    background: var(--c-bg); color: var(--c-ink);
+  }
+  .t-modal-form .t-input:focus { border-color: var(--c-primary); }
+  .t-modal-form .t-book-done { @apply m-0 text-sm font-semibold; color: var(--c-primary); }
+  .t-modal-form .t-book-done[hidden] { display: none; }
+
+  /* ---------- booking slot picker ---------- */
+  .t-bk-step[hidden] { display: none; }
+  .t-bk-label { @apply mb-2 text-sm font-semibold; color: var(--c-ink); }
+  .t-bk-top { @apply mb-3 flex items-center gap-3 text-sm; color: var(--c-muted); }
+  .t-bk-back { @apply cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold; color: var(--c-primary); }
+  .t-bk-chips { @apply flex flex-col gap-2; }
+  .t-bk-chip {
+    @apply w-full cursor-pointer border px-4 py-3 text-left text-sm font-semibold;
+    border-radius: var(--t-radius);
+    border-color: color-mix(in srgb, var(--c-ink) 15%, transparent);
+    background: var(--c-bg); color: var(--c-ink);
+    transition: border-color .15s, background .15s;
+  }
+  .t-bk-chip:hover { border-color: var(--c-primary); background: color-mix(in srgb, var(--c-primary) 8%, var(--c-bg)); }
+  .t-bk-slots { @apply grid grid-cols-3 gap-2; }
+  .t-bk-slot {
+    @apply cursor-pointer border px-2 py-2.5 text-center text-sm font-semibold;
+    border-radius: var(--t-radius);
+    border-color: color-mix(in srgb, var(--c-ink) 15%, transparent);
+    background: var(--c-bg); color: var(--c-ink);
+    transition: border-color .15s, background .15s;
+  }
+  .t-bk-slot:hover { border-color: var(--c-primary); background: color-mix(in srgb, var(--c-primary) 10%, var(--c-bg)); }
+  .t-bk-hint { @apply col-span-3 py-2 text-sm; color: var(--c-muted); }
+  .t-bk-err { @apply mb-3 rounded-md px-3 py-2 text-sm font-semibold; background: #fef2f2; color: #b91c1c; }
+  .t-bk-err[hidden] { display: none; }
+  .t-bk-done { @apply py-4 text-center; }
+  .t-bk-check { @apply mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full text-xl; background: color-mix(in srgb, var(--c-primary) 15%, transparent); color: var(--c-primary); }
+  .t-bk-sub { @apply mt-1 text-sm; color: var(--c-muted); }
+  .t-bk .t-form { @apply border-0 p-0; background: transparent; }
+  .t-bk .t-form input, .t-bk .t-form textarea {
+    @apply mb-3 w-full px-4 py-3 text-base outline-none;
+    background: var(--c-bg); color: var(--c-ink);
+    border: 1px solid color-mix(in srgb, var(--c-ink) 15%, transparent);
+    border-radius: var(--t-radius);
+  }
+  .t-bk .t-form input:focus, .t-bk .t-form textarea:focus { border-color: var(--c-primary); }
+  @media (max-width: 560px) {
+    .t-modal { @apply items-end p-0; }
+    .t-modal-card { @apply max-w-none rounded-b-none rounded-t-2xl; max-height: 92vh; }
+    .t-bk-slots { @apply grid-cols-4; }
+  }
+
+  .t-badge {
+    @apply fixed bottom-4 right-4 z-50 px-3.5 py-2 text-xs font-semibold no-underline shadow-lg;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, .92); color: #a5b4fc;
+    border: 1px solid rgba(165, 180, 252, .3);
+    font-family: Inter, system-ui, sans-serif;
+  }
+  .t-flash { outline: 3px solid var(--c-primary); outline-offset: -3px; }
+}
+
+@layer utilities {
+  .t-surface { background: var(--c-surface); }
+}

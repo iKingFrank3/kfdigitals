@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="KF Digitals Help Center - Contact sales or chat with our 24/7 support agents.">
+    <title>Help Center | KF Digitals</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81' },
+                        surface: { 50:'#f8fafc',100:'#f1f5f9',800:'#1e293b',900:'#0f172a',950:'#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-hero { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #312e81 70%, #4338ca 100%); }
+        .gradient-accent { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%); }
+        .gradient-text { background: linear-gradient(135deg, #c7d2fe 0%, #e0e7ff 40%, #fff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); }
+        .grid-bg { background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%236366f1' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+        .chat-bubble { animation: fadeInUp 0.3s ease; }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    </style>
+</head>
+<body class="bg-surface-950 text-white font-sans antialiased">
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-surface-900/95 backdrop-blur-xl border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 lg:h-20">
+                <a href="/" class="flex items-center gap-2 text-xl font-bold text-white">
+                    <div class="w-9 h-9 rounded-lg gradient-accent flex items-center justify-center"><i class="fas fa-code text-sm"></i></div>
+                    <span>KF Digitals</span>
+                </a>
+                <a href="/" class="text-sm text-gray-400 hover:text-white transition-colors"><i class="fas fa-arrow-left mr-1"></i> Back to Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="gradient-hero relative pt-28 pb-16 overflow-hidden">
+        <div class="absolute inset-0 grid-bg"></div>
+        <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-500/20 text-brand-300 mb-6">Help Center</span>
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">How Can We Help?</h1>
+            <p class="text-gray-400 text-lg max-w-xl mx-auto">Contact our sales team or chat with our 24/7 support agents for instant help.</p>
+        </div>
+    </section>
+
+    <!-- Two Column: Contact Sales + Chat -->
+    <section class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+            <!-- Contact Sales -->
+            <div class="glass rounded-2xl p-8">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 rounded-xl gradient-accent flex items-center justify-center">
+                        <i class="fas fa-headset text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold">Contact Sales</h2>
+                        <p class="text-gray-400 text-sm">Get a custom quote or discuss your project</p>
+                    </div>
+                </div>
+
+                <form id="sales-form" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-1">Name *</label>
+                            <input type="text" name="name" required class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-colors" placeholder="Your name">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-1">Company</label>
+                            <input type="text" name="company" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-colors" placeholder="Your company">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Email *</label>
+                        <input type="email" name="email" required class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-colors" placeholder="you@company.com">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Phone</label>
+                        <input type="tel" name="phone" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-colors" placeholder="(555) 123-4567">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">How can we help? *</label>
+                        <textarea name="message" required rows="4" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-colors resize-none" placeholder="Tell us about your project or question..."></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl gradient-accent text-white font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                        <i class="fas fa-paper-plane"></i> Send Message
+                    </button>
+                    <div id="sales-status" class="hidden text-center text-sm py-2 rounded-lg"></div>
+                </form>
+            </div>
+
+            <!-- 24/7 Chat Agent -->
+            <div class="glass rounded-2xl p-8 flex flex-col">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center">
+                        <i class="fas fa-comments text-xl text-green-400"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold">24/7 Chat Support</h2>
+                        <p class="text-gray-400 text-sm">Get instant answers to common questions</p>
+                    </div>
+                    <span class="ml-auto flex items-center gap-1.5 text-xs text-green-400 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span> Online
+                    </span>
+                </div>
+
+                <!-- Chat Messages Area -->
+                <div id="chat-messages" class="flex-1 min-h-[320px] max-h-[400px] overflow-y-auto space-y-3 mb-4 p-3 rounded-xl bg-surface-950/50 border border-white/5">
+                    <div class="chat-bubble flex gap-3">
+                        <div class="w-8 h-8 rounded-full bg-brand-500/20 flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-robot text-xs text-brand-400"></i>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-gray-300 max-w-[85%]">
+                            Hi! I'm the KF Digitals support assistant. How can I help you today? You can ask about our templates, pricing, hosting plans, or anything else!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <button onclick="sendQuickChat(this)" class="px-3 py-1.5 rounded-full text-xs font-medium bg-brand-500/10 text-brand-400 border border-brand-500/20 hover:bg-brand-500/20 transition-colors">Template pricing</button>
+                    <button onclick="sendQuickChat(this)" class="px-3 py-1.5 rounded-full text-xs font-medium bg-brand-500/10 text-brand-400 border border-brand-500/20 hover:bg-brand-500/20 transition-colors">Hosting plans</button>
+                    <button onclick="sendQuickChat(this)" class="px-3 py-1.5 rounded-full text-xs font-medium bg-brand-500/10 text-brand-400 border border-brand-500/20 hover:bg-brand-500/20 transition-colors">Custom development</button>
+                    <button onclick="sendQuickChat(this)" class="px-3 py-1.5 rounded-full text-xs font-medium bg-brand-500/10 text-brand-400 border border-brand-500/20 hover:bg-brand-500/20 transition-colors">Get started</button>
+                </div>
+
+                <!-- Chat Input -->
+                <form id="chat-form" class="flex gap-2">
+                    <input type="text" id="chat-input" class="flex-1 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-colors text-sm" placeholder="Type your message..." autocomplete="off">
+                    <button type="submit" class="px-5 py-3 rounded-xl gradient-accent text-white font-semibold hover:opacity-90 transition-opacity">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="text-2xl font-bold text-center mb-8">Frequently Asked Questions</h2>
+        <div class="space-y-4">
+            <details class="glass rounded-xl group">
+                <summary class="flex items-center justify-between px-6 py-4 cursor-pointer font-medium hover:text-brand-400 transition-colors">
+                    How long until my website is live?
+                    <i class="fas fa-chevron-down text-sm text-gray-400 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-6 pb-4 text-gray-400 text-sm leading-relaxed">Most websites go live <b class="text-white">instantly</b> — the moment you check out, your site is published on kfdigitals.com and your link works immediately. If you choose a <b class="text-white">custom domain</b> (Pro), DNS propagation can take up to <b class="text-white">48 hours</b> — we set everything up for you and notify you the moment it's live.</div>
+            </details>
+            <details class="glass rounded-xl group">
+                <summary class="flex items-center justify-between px-6 py-4 cursor-pointer font-medium hover:text-brand-400 transition-colors">
+                    What's included in a template purchase?
+                    <i class="fas fa-chevron-down text-sm text-gray-400 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-6 pb-4 text-gray-400 text-sm leading-relaxed">You get a professional, mobile-responsive website design customized with your business information. Landing pages include a single-page design with contact form. Full websites include up to 5 service pages, about section, and testimonials.</div>
+            </details>
+            <details class="glass rounded-xl group">
+                <summary class="flex items-center justify-between px-6 py-4 cursor-pointer font-medium hover:text-brand-400 transition-colors">
+                    Do I need a hosting plan?
+                    <i class="fas fa-chevron-down text-sm text-gray-400 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-6 pb-4 text-gray-400 text-sm leading-relaxed">Your site stays live on the <b class="text-white">free Starter plan</b> — a kfdigitals.com/yourname address with a lead inbox, at $0/month, forever. Upgrade to <b class="text-white">Business ($29/mo)</b> for your own subdomain plus booking, alerts and a shop, or <b class="text-white">Pro ($59/mo)</b> for a custom domain we register for you plus chat and business email. Yearly billing saves 2 months, and you can downgrade anytime — your site falls back to the free address instead of going dark.</div>
+            </details>
+            <details class="glass rounded-xl group">
+                <summary class="flex items-center justify-between px-6 py-4 cursor-pointer font-medium hover:text-brand-400 transition-colors">
+                    Can I customize my template?
+                    <i class="fas fa-chevron-down text-sm text-gray-400 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-6 pb-4 text-gray-400 text-sm leading-relaxed">Yes! The guided builder walks you through a few short questions — name, services, photos, contact info — and rebuilds your website live with every answer. After launch you can keep editing everything from your dashboard.</div>
+            </details>
+            <details class="glass rounded-xl group">
+                <summary class="flex items-center justify-between px-6 py-4 cursor-pointer font-medium hover:text-brand-400 transition-colors">
+                    What is Custom Development?
+                    <i class="fas fa-chevron-down text-sm text-gray-400 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-6 pb-4 text-gray-400 text-sm leading-relaxed">For businesses needing a fully custom website beyond our templates, we offer a fully custom design service — landing pages from <b class="text-white">$749</b> and full websites from <b class="text-white">$1,249</b>, with a small deposit to start. Contact sales for a free quote.</div>
+            </details>
+        </div>
+    </section>
+
+    <footer class="py-10 bg-surface-950 border-t border-white/5">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <p class="text-gray-500 text-sm">&copy; 2026 KF Digitals. All rights reserved.</p>
+            <div class="flex items-center justify-center gap-6 mt-3 text-sm">
+                <a href="/privacy" class="text-gray-400 hover:text-white transition-colors">Privacy Policy</a>
+                <a href="/terms" class="text-gray-400 hover:text-white transition-colors">Terms of Service</a>
+                <a href="/cookies" class="text-gray-400 hover:text-white transition-colors">Cookie Policy</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ==========================================
+        // Chat Agent - FAQ / form-based with auto-responses
+        // ==========================================
+        const RESPONSES = {
+            'template pricing': 'Templates are <strong>one-time</strong> purchases — landing pages from <strong>$199</strong> and full websites from <strong>$499</strong> (premium designs run $299/$599). You build and preview your real site free, and only pay when it goes live!',
+            'hosting plans': 'Three plans: <strong>Starter — free</strong> (your page at kfdigitals.com/yourname), <strong>Business ($29/mo)</strong> with your own subdomain plus booking, alerts and a shop, and <strong>Pro ($59/mo)</strong> with a custom domain we register for you plus chat and business email. Yearly billing saves 2 months — and you can downgrade to free anytime without losing your site.',
+            'go live': 'Most websites go live <strong>instantly</strong> — the moment you check out, your site is published and your link works. <strong>Custom domains</strong> (Pro) can take up to <strong>48 hours</strong> for DNS propagation — we set it up for you and notify you when it is live.',
+            'custom development': 'Need something beyond a template? Our custom design service builds a one-of-a-kind site — landing pages from <strong>$749</strong>, full websites from <strong>$1,249</strong>, with a small deposit to start. <a href="#" onclick="document.getElementById(\'sales-form\').scrollIntoView({behavior:\'smooth\'});return false;" class="text-brand-400 underline">Contact sales</a> for a free quote!',
+            'get started': 'Getting started is easy! 1) <a href="/#templates" class="text-brand-400 underline">Browse our templates</a>, 2) Preview and customize your landing page, 3) Choose a hosting plan, and 4) Purchase to go live! Need help? Fill out the Contact Sales form.'
+        };
+
+        const FALLBACK_KEYWORDS = {
+            'price': 'template pricing', 'cost': 'template pricing', 'how much': 'template pricing',
+            'hosting': 'hosting plans', 'plan': 'hosting plans', 'maintenance': 'hosting plans',
+            'custom': 'custom development', 'develop': 'custom development', 'build': 'custom development',
+            'domain': 'go live', 'dns': 'go live', 'live': 'go live', 'publish': 'go live', '48': 'go live',
+            'start': 'get started', 'begin': 'get started', 'how do i': 'get started', 'sign up': 'get started'
+        };
+
+        const chatMessages = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+
+        function addChatMessage(text, isUser) {
+            const div = document.createElement('div');
+            div.className = 'chat-bubble flex gap-3' + (isUser ? ' justify-end' : '');
+            if (isUser) {
+                div.innerHTML = '<div class="bg-brand-500/20 rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm text-white max-w-[85%]">' + escapeHtml(text) + '</div>';
+            } else {
+                div.innerHTML = '<div class="w-8 h-8 rounded-full bg-brand-500/20 flex items-center justify-center flex-shrink-0"><i class="fas fa-robot text-xs text-brand-400"></i></div><div class="bg-white/5 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-gray-300 max-w-[85%]">' + text + '</div>';
+            }
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str;
+            return d.innerHTML;
+        }
+
+        function getResponse(msg) {
+            const lower = msg.toLowerCase().trim();
+            // Direct match
+            for (const key in RESPONSES) {
+                if (lower.includes(key)) return RESPONSES[key];
+            }
+            // Keyword fallback
+            for (const kw in FALLBACK_KEYWORDS) {
+                if (lower.includes(kw)) return RESPONSES[FALLBACK_KEYWORDS[kw]];
+            }
+            return null;
+        }
+
+        function handleChat(msg) {
+            addChatMessage(msg, true);
+            const response = getResponse(msg);
+            setTimeout(function() {
+                if (response) {
+                    addChatMessage(response, false);
+                } else {
+                    addChatMessage("Thanks for your question! For detailed inquiries, I'd recommend filling out the <strong>Contact Sales</strong> form on the left and our team will get back to you within 24 hours. You can also email us directly at <a href='mailto:contact@kfdigitals.com' class='text-brand-400 underline'>contact@kfdigitals.com</a>.", false);
+                    // Auto-submit as contact submission for follow-up
+                    submitChatToContact(msg);
+                }
+            }, 600);
+        }
+
+        window.sendQuickChat = function(btn) {
+            handleChat(btn.textContent.trim());
+        };
+
+        chatForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const msg = chatInput.value.trim();
+            if (!msg) return;
+            chatInput.value = '';
+            handleChat(msg);
+        });
+
+        // Submit unresolved chat messages as contact submissions
+        function submitChatToContact(message) {
+            var data = new FormData();
+            data.append('name', 'Chat Visitor');
+            data.append('email', '');
+            data.append('message', message);
+            data.append('source', 'help_chat');
+            fetch('/assets/php/contact_submit.php', {
+                method: 'POST',
+                body: data
+            }).catch(function() {});
+        }
+
+        // ==========================================
+        // Contact Sales Form Submission
+        // ==========================================
+        var salesForm = document.getElementById('sales-form');
+        var salesStatus = document.getElementById('sales-status');
+
+        salesForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var btn = salesForm.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sending...';
+
+            var formData = new FormData(salesForm);
+            formData.append('source', 'help_sales');
+
+            fetch('/assets/php/contact_submit.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                salesStatus.classList.remove('hidden');
+                if (data.success) {
+                    salesStatus.className = 'text-center text-sm py-2 rounded-lg bg-green-500/10 text-green-400';
+                    salesStatus.textContent = 'Message sent! We\'ll get back to you within 24 hours.';
+                    salesForm.reset();
+                } else {
+                    salesStatus.className = 'text-center text-sm py-2 rounded-lg bg-red-500/10 text-red-400';
+                    salesStatus.textContent = data.message || 'Something went wrong. Please try again.';
+                }
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+            })
+            .catch(function() {
+                salesStatus.classList.remove('hidden');
+                salesStatus.className = 'text-center text-sm py-2 rounded-lg bg-red-500/10 text-red-400';
+                salesStatus.textContent = 'Network error. Please try again.';
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+            });
+        });
+    })();
+    </script>
+</body>
+</html>
