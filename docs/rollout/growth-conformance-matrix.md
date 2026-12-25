@@ -1,0 +1,76 @@
+# Growth Platform — Conformance Matrix
+
+*Every contract MUST, owner-improvement row, and refinement row with status. Updated each phase. Legend: ✅ verified · 🔨 in progress · ⬜ pending · ⚠️ deviation (see growth-assumptions.md) · 🔒 owner gate.*
+
+## A. Contract v1 core MUSTs (ARCHITECTURE/SCHEMA/TASKS)
+
+| # | Requirement | Phase | Status |
+|---|---|---|---|
+| C1 | One existing CI4 app extended; no parallel platform | all | ✅ baseline verified |
+| C2 | Three lanes isolated: KF market assets / customer high-ticket / self-service builder | 3–7 | ⬜ |
+| C3 | Additive-only schema; no destructive rollback of paid data | all | ✅ P0 audit confirms additive path viable |
+| C4 | Evidence timestamped, source-backed, confidence-aware, geo-accurate, seasonally contextual, explicit unknowns | 2+ | ⬜ |
+| C5 | No fake data/reviews/GBP/demand/rankings/testimonials; unknown stays unknown | all | ✅ rule adopted; enforcement tests P2+ |
+| C6 | Mock/fixture evidence excluded from real-market publication decisions | 2 | ⬜ |
+| C7 | host_claims collision-safe registry; backfill bounded/resumable | 1–3 | ⬜ |
+| C8 | Wildcard dispatch; unapproved asset never public; noindex previews | 3 | ⬜ (owner DNS/TLS dependency) |
+| C9 | Consumer-lead consent + disclosure recording; field-level encryption of contact envelope; retention purge | 5 | ⬜ |
+| C10 | Exclusive lead sale first; locking; immutable assignment once disclosed | 6 | ⬜ |
+| C11 | Stripe idempotent webhooks keyed by event id; durable paid-before-fulfillment recovery incl. replay | 1/6 | 🔨 existing pattern verified; growth dispatcher pending |
+| C12 | Money integer cents/micros; immutable snapshots; append-only ledger | all | ✅ rule adopted |
+| C13 | Jobs/outbox: bounded lease, exp-backoff+jitter, dead-letter, no cron overlap, atomic budget reserve | 1–2 | ⬜ |
+| C14 | SEO versions immutable; CAS publish; rollback; experiments ≥28 days; no causal overclaiming | 8 | ⬜ |
+| C15 | No new automatic renewals except opted-in monthly SEO | 6/8 | ⬜ |
+| C16 | Pre-migration: snapshot + tested restore + staging dry-run + backward-compatible rollout | 1 | 🔨 rehearsal scheduled P1.6 |
+| C17 | Existing clients/billing/builder/auth never regress | all | ✅ baseline tests green guard |
+| C18 | No secrets in repo/docs/AI output; rotation of exposed creds | all | ⚠️ rotation checklist pending owner action |
+| C19 | UTC storage in new tables; local display | all | ✅ rule adopted |
+| C20 | Readiness checks extended: DNS/TLS/DB/disk/cron/queue/integrations/Stripe/legal | 10 | ⬜ |
+
+## B. Owner improvement rows (11 areas)
+
+| # | Requirement | Phase | Status |
+|---|---|---|---|
+| O1 | Three independent evidence-backed scores + configurable 40/30/30 composite, inputs snapshotted | 2 | ⬜ schema in S1.1 |
+| O2 | Per-asset revenue/expense/leads/conversions/profitability lifecycle | 1 schema, 6+ data | 🔨 schema S1.2/1.3 committed to docs |
+| O3 | Prioritized Muse Growth Work Queue in staff portal/CRM/assignments/audit/production workflows | 2+ | ⬜ schema S1.7 |
+| O4 | Complete high-ticket journey incl. hosted checkout, provisioning, production, editing, hosting, managed SEO | 6 | ⬜ |
+| O5 | Exclusive leads; 3/6/12 rentals; verified 302 redirects; independent copy purchases; strict KF/customer separation | 6/7 | ⬜ |
+| O6 | Continuous SEO measurement + controlled improvements + no unsupported causal claims | 8 | ⬜ |
+| O7 | Monetization recommendations never auto-applied to contracts/prices | 8.5 | ⬜ schema S1.4 |
+| O8 | Public/staff/customer UI-UX redesign preserving existing accounts/subscriptions/editing/builder/legacy | 9 | ⬜ |
+| O9 | SSD-only test DB; 64-error root cause; fresh-install + upgrade validation; durable webhooks; flags on/off staging tests; hosted checkout first; accurate encryption terminology; prod compat checks; credential rotation; production protections preserved | 0–1 | 🔨 SSD ✅, root cause ✅, fresh-install defects found+fix queued, rest in P1 sequence |
+| O10 | Business-validation milestones govern commercial expansion, never block technical work | 1 schema, 9 dash | 🔨 schema S1.5 committed to docs |
+| O11 | Rollout docs + conformance matrix + assumptions/deviations maintained | all | 🔨 this document set |
+
+## C. Refinement rows (R1–R5)
+
+| # | Requirement | Phase | Status |
+|---|---|---|---|
+| R1 | Operating budgets: company/market/asset scopes; categories research/AI/SEO/ads/labor/other; limits + threshold notifications + auto-pause of controllable automated spend + owner-authorized audited overrides; NEVER auto-initiate ads; NEVER auto-raise budgets | 1 schema, enforcement 2+ | 🔨 schema S1.6 committed to docs |
+| R2 | Work Queue foundation in Phase 2; Muse operational throughout; incremental type extension; visual redesign in P9 | 2+ | ⬜ |
+| R3 | CRO in Phase 8: full measurable funnel; evidence-backed recommendations (headlines/CTA/layout/mobile/form friction); same versioning/experiments/approvals/privacy/rollback as SEO | 8 | ⬜ schema S1.8/1.10 |
+| R4 | Expansion intelligence post-validated-success; comparable-market suggestions into research queue; never auto-publish/spend/activate | 8.5 | ⬜ schema S1.9 |
+| R5 | Originals preserved as versioned baseline; active contracts maintained; rollout docs supplement | 1 | ✅ v1 copies md5-verified + active versions amended |
+
+## D. Phase 0 gate items
+
+| # | Item | Status |
+|---|---|---|
+| G1 | Baseline phpunit/lint/readiness verified | ✅ 412t/20610a/9err; 406 files lint clean; Grade A |
+| G2 | 64-error root cause | ✅ 55 env + 9 fixture-guard defect |
+| G3 | Production compatibility findings | ✅ prod=staging same instance (CRITICAL), MariaDB 10.11.20, PHP 8.3.38, credential drift, ad-hoc backups |
+| G4 | Reuse opportunities documented | ✅ integration map §2 |
+| G5 | Schema additions specified | ✅ S1.1–S1.11 |
+| G6 | Contracts updated | ✅ active versions + amendments |
+| G7 | Risks + API cost estimates + P1 sequence presented | ✅ gate presentation 2026-12-25 |
+| G8 | Owner approval to proceed | ✅ implementation mode entered 2026-12-25 |
+
+## E. Known deviations (detail in growth-assumptions.md)
+
+| # | Deviation | Status |
+|---|---|---|
+| D1 | Row-count volumes deferred to P1.6 snapshot rehearsal | ⚠️ open |
+| D2 | `growth_work_items` new table instead of reusing `production_tasks` | ✅ justified in S1.11 |
+| D3 | Local engine MySQL 26 vs production MariaDB 10.11 — pending P1.5 correction | 🔨 |
+| D4 | Fresh-install/seeder defects pre-existing; fixed in P1.2 rather than left | 🔨 |
