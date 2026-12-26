@@ -35,6 +35,9 @@ if ($can('funnel.view')) {
 if ($can('markets.view')) {
     $nav[] = ['growth-markets', '/staff/growth/markets', 'fa-magnifying-glass-chart', 'Markets'];
 }
+if ($can('workitems.view')) {
+    $nav[] = ['growth-work', '/staff/growth/work', 'fa-list-check', 'Work queue'];
+}
 if ($can('production.view_assigned')) {
     $nav[] = ['production', '/staff/production', 'fa-screwdriver-wrench', 'Production'];
 }

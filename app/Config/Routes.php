@@ -303,6 +303,9 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/markets/(:num)/transition', 'Staff\GrowthMarketsController::transition/$1', ['filter' => 'staff:cap,markets.research']);
     $routes->post('growth/markets/(:num)/review',     'Staff\GrowthMarketsController::review/$1', ['filter' => 'staff:cap,markets.review']);
     $routes->post('growth/markets/(:num)/run',        'Staff\GrowthMarketsController::requestRun/$1', ['filter' => 'staff:cap,markets.research']);
+    $routes->get('growth/work',                       'Staff\GrowthWorkController::index', ['filter' => 'staff:cap,workitems.view']);
+    $routes->post('growth/work/(:num)/claim',         'Staff\GrowthWorkController::claim/$1', ['filter' => 'staff:cap,workitems.manage']);
+    $routes->post('growth/work/(:num)/transition',    'Staff\GrowthWorkController::transition/$1', ['filter' => 'staff:cap,workitems.manage']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

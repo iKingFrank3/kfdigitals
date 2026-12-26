@@ -110,6 +110,16 @@ class StaffCapabilities
             'description' => 'Configure recurring research schedules.',
             'phase'       => 3,
         ],
+        'workitems.view' => [
+            'label'       => 'View growth work queue',
+            'description' => 'See validation, verification and follow-up work items.',
+            'phase'       => 3,
+        ],
+        'workitems.manage' => [
+            'label'       => 'Work the growth queue',
+            'description' => 'Claim, progress, block and resolve growth work items.',
+            'phase'       => 3,
+        ],
         'assets.view' => [
             'label'       => 'View market assets',
             'description' => 'See KF-owned market assets and lifecycle state.',

@@ -192,6 +192,10 @@ class GrowthMarketsController extends StaffBase
         $ok = $this->registry()->transition($id, $to, (int) ($this->staff['id'] ?? 0) ?: null, $reason !== '' ? $reason : null);
         if ($ok) {
             $this->audit('growth.market_transition', 'market', $id, ['to' => $to, 'reason' => $reason]);
+            if ($to === 'review') {
+                // Validation work lands in the queue — converges if re-entered.
+                (new \App\Services\Growth\WorkQueue($this->db))->createForMarketReview($id, (int) ($this->staff['id'] ?? 0) ?: null);
+            }
         }
         $msg = $ok ? 'Status updated to ' . $to : 'Transition not allowed from current status';
         return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode($msg));
