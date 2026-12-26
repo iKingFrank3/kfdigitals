@@ -40,7 +40,7 @@
 
 ## 4. Security posture notes
 
-- Production and staging are the same instance today — growth flags OFF are the only isolation. This is the highest-priority infrastructure risk until P1.4 lands.
+- ~~Production and staging are the same instance~~ — RESOLVED 2026-12-25 (P1.4): production serves from an isolated `~/prod-app` copy with the live database; staging uses its own `.env` and database copy `kfdigita_hankhome_staging`; no crons point at staging. Residual risks: (a) the staging copy contains real customer PII — manual email sends from staging admin could reach real customers; treat accordingly and consider sanitization as a follow-up owner decision; (b) the live production database is misleadingly named `kfdigita_hankhome_stg` — renaming is an owner-gated future decision; (c) no production deploy script exists yet — production deploys are manual, owner-gated acts.
 - Plaintext SQL backups in server home directory are unencrypted and world-readable within the account — recommend relocation + encryption as part of backup hygiene work.
 - `login.md`/`Access copy.md` contents treated as exposed — rotation checklist is an owner action item tracked in the integration map §6.
 - No secrets may appear in any rollout doc, test fixture, log, or AI-visible output. Server-side credential handling only.
