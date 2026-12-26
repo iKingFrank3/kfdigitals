@@ -18,12 +18,23 @@ class ReferenceDataSeeder extends Seeder
             throw new \RuntimeException('Reference data file missing: ' . $file);
         }
 
-        foreach (preg_split('/;\s*\R/', file_get_contents($file)) as $stmt) {
-            $stmt = trim($stmt);
-            if ($stmt === '' || str_starts_with($stmt, '--')) {
-                continue;
+        // Ordering guard: this seed targets tables created by post-baseline
+        // migrations (e.g. promos). Running it before `migrate --all` used to
+        // die mid-file with a cryptic missing-table error; fail upfront with
+        // the correct command sequence instead.
+        foreach (['industries', 'services', 'addons', 'templates', 'promos'] as $required) {
+            if (! $this->db->tableExists($required)) {
+                throw new \RuntimeException(
+                    "ReferenceDataSeeder requires the `{$required}` table. Run `php spark migrate --all` first, then re-seed."
+                );
             }
-            $this->db->simpleQuery($stmt);
+        }
+
+        // Comment-aware preprocessing: full-line comments previously merged
+        // into statement chunks and the whole chunk was skipped, so most
+        // reference data never seeded on a fresh install.
+        foreach (\App\Database\SqlReplay::statements(file_get_contents($file)) as $stmt) {
+            $this->db->query($stmt);
         }
     }
 }

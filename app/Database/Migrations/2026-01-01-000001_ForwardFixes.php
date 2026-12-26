@@ -71,6 +71,13 @@ class ForwardFixes extends Migration
         if (!in_array('consultation_types_json', $cols, true)) {
             $db->simpleQuery("ALTER TABLE `booking_settings` ADD COLUMN `consultation_types_json` LONGTEXT DEFAULT NULL");
         }
+
+        // checkout_logs above is created through a raw query, which bypasses
+        // the Forge's table-list cache maintenance. Reset the connection cache
+        // so later migrations' tableExists() guards see real schema state
+        // (CI4 caches table names per connection; the runner shares one
+        // connection across the whole migration chain).
+        $db->dataCache = [];
     }
 
     public function down()

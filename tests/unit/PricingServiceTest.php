@@ -35,13 +35,19 @@ class PricingServiceTest extends CIUnitTestCase
                 ['slug' => 'pro', 'name' => 'Pro', 'price_cents' => 4900, 'address_type' => 'domain', 'has_badge' => 0, 'sort_order' => 2, 'created_at' => $now],
             ]);
         }
-        if (! $db->table('addons')->where('slug', 'chatbot')->countAllResults()) {
-            $db->table('addons')->insertBatch([
-                // Retired add-ons are seeded inactive at $0 — nothing bills monthly.
-                ['name' => 'AI Chatbot', 'slug' => 'chatbot', 'price' => 0, 'billing_cycle' => 'one-time', 'is_active' => 0],
-                ['name' => 'Booking', 'slug' => 'admin-booking', 'price' => 0, 'billing_cycle' => 'one-time', 'is_active' => 0],
-                ['name' => 'Setup Fee', 'slug' => 'web-setup-fee', 'price' => 0, 'billing_cycle' => 'one-time', 'is_active' => 0],
-            ]);
+        // Per-row idempotency: databases legitimately contain some but not all
+        // of these slugs (production-mirrored reference data has web-setup-fee
+        // but not the retired chatbot row), so an all-or-nothing guard keyed on
+        // a single slug collides on the unique key. Insert only what is missing.
+        // Retired add-ons are seeded inactive at $0 — nothing bills monthly.
+        foreach ([
+            ['name' => 'AI Chatbot', 'slug' => 'chatbot', 'price' => 0, 'billing_cycle' => 'one-time', 'is_active' => 0],
+            ['name' => 'Booking', 'slug' => 'admin-booking', 'price' => 0, 'billing_cycle' => 'one-time', 'is_active' => 0],
+            ['name' => 'Setup Fee', 'slug' => 'web-setup-fee', 'price' => 0, 'billing_cycle' => 'one-time', 'is_active' => 0],
+        ] as $row) {
+            if (! $db->table('addons')->where('slug', $row['slug'])->countAllResults()) {
+                $db->table('addons')->insert($row);
+            }
         }
     }
 
