@@ -99,7 +99,7 @@ class ResearchRunner
      * Request an on-demand run. Converges with any queued/running run for
      * the same market+filters — returns ['id','created','overlap'].
      */
-    public function requestRun(?int $marketId, array $filters, ?int $requestedBy, string $trigger = 'manual'): ?array
+    public function requestRun(?int $marketId, array $filters, ?int $requestedBy, string $trigger = 'manual', bool $enqueue = true): ?array
     {
         if ($marketId === null && $filters === []) {
             return null; // a run must target something
@@ -140,8 +140,10 @@ class ResearchRunner
         ]);
         $runId = (int) $this->db->insertID();
 
-        $queue = new JobQueue($this->db);
-        $queue->enqueue(self::JOB_TYPE, ['run_id' => $runId], 'run-' . $key);
+        if ($enqueue) {
+            $queue = new JobQueue($this->db);
+            $queue->enqueue(self::JOB_TYPE, ['run_id' => $runId], 'run-' . $key);
+        }
 
         return ['id' => $runId, 'created' => true, 'overlap' => false];
     }

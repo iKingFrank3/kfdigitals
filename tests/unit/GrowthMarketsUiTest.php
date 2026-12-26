@@ -293,13 +293,17 @@ class GrowthMarketsUiTest extends CIUnitTestCase
         $mid    = (int) $market['id'];
 
         $beforeScores = $this->dbx->table('market_scores')->countAllResults();
+        $jobWatermark = (int) ($this->dbx->table('growth_jobs')->selectMax('id')->get()->getRowArray()['id'] ?? 0);
         $this->ctrl($staff, 'admin', 'post', ['dry_run' => '1'])->requestRun($mid);
         $this->trackNewRows($mid);
 
         $this->assertSame($beforeScores, $this->dbx->table('market_scores')->countAllResults(), 'dry-run writes no scores');
-
-        $run = $this->dbx->table('research_runs')->where('market_id', $mid)->get()->getRowArray();
-        $this->assertNotNull($run, 'run row exists (audit trail of the request)');
-        $this->assertSame('queued', $run['status'], 'dry-run never mutates the run row');
+        $this->assertSame(
+            0,
+            (int) $this->dbx->table('research_runs')->where('market_id', $mid)->countAllResults(),
+            'dry-run leaves no run row — the scaffolding row is deleted after synchronous execution'
+        );
+        $newJobs = (int) $this->dbx->table('growth_jobs')->where('id >', $jobWatermark)->countAllResults();
+        $this->assertSame(0, $newJobs, 'dry-run enqueues no executable job — a worker must never turn a preview into real work');
     }
 }

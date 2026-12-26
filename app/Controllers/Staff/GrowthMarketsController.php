@@ -276,16 +276,25 @@ class GrowthMarketsController extends StaffBase
             return $blocked;
         }
         $dryRun = (string) $this->request->getPost('dry_run') === '1';
-        $res    = $this->runner()->requestRun($id, [], (int) ($this->staff['id'] ?? 0) ?: null);
+
+        if ($dryRun) {
+            // Preview only: no job enqueued (a worker would execute it as a
+            // REAL run), synchronous dry execution, and the scaffolding run
+            // row is deleted afterwards — net zero writes, exactly per contract.
+            $res = $this->runner()->requestRun($id, [], (int) ($this->staff['id'] ?? 0) ?: null, 'manual', false);
+            if ($res) {
+                $this->runner()->execute($res['id'], true);
+                $this->db->table('research_runs')->where('id', $res['id'])->delete();
+            }
+            $this->audit('growth.run_request', 'market', $id, ['dry_run' => true]);
+            return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Dry run complete — nothing written'));
+        }
+
+        $res = $this->runner()->requestRun($id, [], (int) ($this->staff['id'] ?? 0) ?: null);
         if (! $res) {
             return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Could not queue run'));
         }
-        $this->audit('growth.run_request', 'market', $id, ['run_id' => $res['id'], 'overlap' => $res['overlap'], 'dry_run' => $dryRun]);
-
-        if ($dryRun) {
-            $this->runner()->execute($res['id'], true);
-            return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Dry run complete — nothing written'));
-        }
+        $this->audit('growth.run_request', 'market', $id, ['run_id' => $res['id'], 'overlap' => $res['overlap'], 'dry_run' => false]);
         $msg = $res['overlap'] ? 'A run is already active for this market — converged' : 'Research run queued';
         return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode($msg));
     }
