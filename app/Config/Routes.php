@@ -295,6 +295,14 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('services/status',         'Staff\ServicesController::status');
     $routes->post('services/fulfillment',    'Staff\ServicesController::fulfillment');
     $routes->get('funnel',                   'Staff\FunnelController::index', ['filter' => 'staff:cap,funnel.view']);
+    // ---- Growth market research (staff-only) ----
+    $routes->get('growth/markets',                    'Staff\GrowthMarketsController::index', ['filter' => 'staff:cap,markets.view']);
+    $routes->post('growth/markets/create',            'Staff\GrowthMarketsController::create', ['filter' => 'staff:cap,markets.research']);
+    $routes->get('growth/markets/(:num)',             'Staff\GrowthMarketsController::show/$1', ['filter' => 'staff:cap,markets.view']);
+    $routes->post('growth/markets/(:num)/evidence',   'Staff\GrowthMarketsController::addEvidence/$1', ['filter' => 'staff:cap,markets.research']);
+    $routes->post('growth/markets/(:num)/transition', 'Staff\GrowthMarketsController::transition/$1', ['filter' => 'staff:cap,markets.research']);
+    $routes->post('growth/markets/(:num)/review',     'Staff\GrowthMarketsController::review/$1', ['filter' => 'staff:cap,markets.review']);
+    $routes->post('growth/markets/(:num)/run',        'Staff\GrowthMarketsController::requestRun/$1', ['filter' => 'staff:cap,markets.research']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

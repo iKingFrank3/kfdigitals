@@ -32,6 +32,9 @@ $nav[] = ['services', '/staff/services', 'fa-briefcase', 'DFY briefs'];
 if ($can('funnel.view')) {
     $nav[] = ['funnel', '/staff/funnel', 'fa-filter', 'Funnel'];
 }
+if ($can('markets.view')) {
+    $nav[] = ['growth-markets', '/staff/growth/markets', 'fa-magnifying-glass-chart', 'Markets'];
+}
 if ($can('production.view_assigned')) {
     $nav[] = ['production', '/staff/production', 'fa-screwdriver-wrench', 'Production'];
 }
