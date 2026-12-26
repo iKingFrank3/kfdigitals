@@ -188,6 +188,13 @@ $critLabels = [
 
         <!-- Right rail: actions -->
         <div class="space-y-5">
+            <a href="/staff/growth/markets/<?= (int) $market['id'] ?>/brief" class="block rounded-2xl border border-brand-500/30 bg-brand-500/10 p-4 text-center text-sm font-semibold text-brand-300 hover:bg-brand-500/20 transition">View opportunity brief →</a>
+            <?php if ($can('markets.review')): ?>
+            <form method="post" action="/staff/growth/markets/<?= (int) $market['id'] ?>/share" onsubmit="return confirm('Mint a 7-day share link? The report is sanitized but contains assessment data.')">
+                <?= csrf_field() ?>
+                <button class="w-full px-3 py-2 rounded-xl bg-white/5 text-gray-300 text-xs font-semibold">Mint share link (7 days, sanitized)</button>
+            </form>
+            <?php endif; ?>
             <?php if ($can('markets.research')): ?>
             <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
                 <h2 class="text-sm font-semibold mb-3">Research actions</h2>

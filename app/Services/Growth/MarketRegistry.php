@@ -85,7 +85,30 @@ class MarketRegistry
             'updated_at'  => $now,
         ]);
 
-        return $this->find((int) $this->db->insertID());
+        $marketId = (int) $this->db->insertID();
+        $this->recordEvent($marketId, null, 'discovered', null, null);
+
+        return $this->find($marketId);
+    }
+
+    /**
+     * Best-effort pipeline-event write. Observability must never block the
+     * lifecycle mutation itself — failures are logged, never silent.
+     */
+    private function recordEvent(int $marketId, ?string $from, string $to, ?int $actorId, ?string $reason): void
+    {
+        try {
+            $this->db->table('market_pipeline_events')->insert([
+                'market_id'   => $marketId,
+                'from_status' => $from,
+                'to_status'   => $to,
+                'actor_id'    => $actorId,
+                'reason'      => $reason !== null ? mb_substr($reason, 0, 500) : null,
+                'occurred_at' => gmdate('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'pipeline event write failed for market ' . $marketId . ': ' . $e->getMessage());
+        }
     }
 
     public function find(int $id): ?array
@@ -201,6 +224,11 @@ class MarketRegistry
             $patch['reviewed_at']   = gmdate('Y-m-d H:i:s');
             $patch['review_reason'] = $reason;
         }
-        return (bool) $this->db->table('markets')->where('id', $marketId)->where('status', $row['status'])->update($patch);
+        $this->db->table('markets')->where('id', $marketId)->where('status', $row['status'])->update($patch);
+        if ($this->db->affectedRows() === 1) {
+            $this->recordEvent($marketId, $row['status'], $to, $reviewerId, $reason);
+            return true;
+        }
+        return false;
     }
 }

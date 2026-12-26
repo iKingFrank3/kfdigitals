@@ -107,6 +107,8 @@ $routes->post('my-site/logout',              'ClientPortalController::logout');
 // signed URL with body "List-Unsubscribe=One-Click"; the signature
 // stays in the query string, so the handler is method-agnostic.
 $routes->match(['get', 'post'], 'unsubscribe', 'FunnelController::unsubscribe');
+// Sanitized shareable market reports — HMAC-signed, expiring, read-only, noindex.
+$routes->get('share/market/(:segment)', 'ShareController::market/$1');
 // Single-use set-password link from the post-payment welcome email
 $routes->match(['get', 'post'], 'set-password/(:segment)', 'CheckoutController::setPassword/$1');
 // Liveness/readiness probe for load balancers + uptime monitors
@@ -303,6 +305,9 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/markets/(:num)/transition', 'Staff\GrowthMarketsController::transition/$1', ['filter' => 'staff:cap,markets.research']);
     $routes->post('growth/markets/(:num)/review',     'Staff\GrowthMarketsController::review/$1', ['filter' => 'staff:cap,markets.review']);
     $routes->post('growth/markets/(:num)/run',        'Staff\GrowthMarketsController::requestRun/$1', ['filter' => 'staff:cap,markets.research']);
+    $routes->get('growth/markets/pipeline',           'Staff\GrowthMarketsController::pipeline', ['filter' => 'staff:cap,markets.view']);
+    $routes->get('growth/markets/(:num)/brief',       'Staff\GrowthMarketsController::brief/$1', ['filter' => 'staff:cap,markets.view']);
+    $routes->post('growth/markets/(:num)/share',      'Staff\GrowthMarketsController::share/$1', ['filter' => 'staff:cap,markets.review']);
     $routes->get('growth/work',                       'Staff\GrowthWorkController::index', ['filter' => 'staff:cap,workitems.view']);
     $routes->post('growth/work/(:num)/claim',         'Staff\GrowthWorkController::claim/$1', ['filter' => 'staff:cap,workitems.manage']);
     $routes->post('growth/work/(:num)/transition',    'Staff\GrowthWorkController::transition/$1', ['filter' => 'staff:cap,workitems.manage']);

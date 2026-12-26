@@ -252,4 +252,82 @@ class GrowthMarketsController extends StaffBase
         $msg = $res['overlap'] ? 'A run is already active for this market — converged' : 'Research run queued';
         return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode($msg));
     }
+
+    // ------------------------------------------------------------- brief ---
+
+    /**
+     * The internal opportunity brief — the full internal picture assembled
+     * for decision-making. Distinct from the sanitized share report: this
+     * includes reviewer rationale, confidence internals and run history.
+     */
+    public function brief(int $id)
+    {
+        $market = $this->registry()->find($id);
+        if (! $market) {
+            return redirect()->to('/staff/growth/markets?msg=' . urlencode('Market not found'));
+        }
+
+        $evidenceSvc = new EvidenceService($this->db);
+        $scoreRow = $this->db->table('market_scores')
+            ->where('market_id', $id)->orderBy('id', 'desc')->limit(1)
+            ->get()->getRowArray();
+
+        $keywords = $this->db->table('market_keywords')
+            ->where('market_id', $id)->orderBy('opportunity_score', 'desc')->limit(50)
+            ->get()->getResultArray();
+
+        $events = $this->db->tableExists('market_pipeline_events')
+            ? $this->db->table('market_pipeline_events')->where('market_id', $id)
+                ->orderBy('occurred_at', 'asc')->get()->getResultArray()
+            : [];
+
+        $providerCount = (int) $this->db->table('market_businesses')
+            ->where('market_id', $id)->whereIn('role_type', ['supplier', 'both'])->where('active_state', 'active')
+            ->countAllResults();
+
+        return $this->staffView('growth/brief', [
+            'market'        => $market,
+            'score'         => $scoreRow,
+            'rationale'     => $scoreRow ? json_decode((string) $scoreRow['rationale'], true) : null,
+            'evidence'      => $evidenceSvc->forMarket($id),
+            'keywords'      => $keywords,
+            'events'        => $events,
+            'providerCount' => $providerCount,
+            'verdict'       => $this->scoring()->canApprove($id),
+        ], 'growth-markets', 'Brief: ' . esc((string) ($market['service_name'] ?? '')) . ' | KF Digitals');
+    }
+
+    /** Mint a signed, expiring share link — a manual, audited staff act. */
+    public function share(int $id)
+    {
+        $market = $this->registry()->find($id);
+        if (! $market) {
+            return redirect()->to('/staff/growth/markets?msg=' . urlencode('Market not found'));
+        }
+        $token = (new \App\Services\Growth\ShareReport($this->db))->mintToken($id);
+        $this->audit('growth.share_mint', 'market', $id);
+        $url = site_url('share/market/' . $token);
+        return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Share link (7 days): ' . $url));
+    }
+
+    // ---------------------------------------------------------- pipeline ---
+
+    /** Conversion funnel + stalls + review-outcome visibility. */
+    public function pipeline()
+    {
+        $report = new \App\Services\Growth\PipelineReport($this->db);
+        $funnel = $report->funnel();
+
+        $medians = [];
+        foreach (\App\Services\Growth\PipelineReport::STAGES as $stage) {
+            $medians[$stage] = $report->medianDaysInStage($stage);
+        }
+
+        return $this->staffView('growth/pipeline', [
+            'funnel'   => $funnel,
+            'medians'  => $medians,
+            'stalled'  => $report->stalled(),
+            'outcomes' => $report->reviewOutcomes(),
+        ], 'growth-markets', 'Pipeline conversion | KF Digitals');
+    }
 }

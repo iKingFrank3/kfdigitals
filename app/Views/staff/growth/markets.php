@@ -23,7 +23,7 @@ $sortLink = function (string $col, string $label) use ($qs, $sort, $dir) {
 ?>
 <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
-        <h1 class="text-2xl font-bold">Market research <span class="text-sm font-normal text-gray-500">(<?= (int) $total ?>)</span></h1>
+        <h1 class="text-2xl font-bold">Market research <span class="text-sm font-normal text-gray-500">(<?= (int) $total ?>)</span> <a href="/staff/growth/markets/pipeline" class="text-xs font-normal text-brand-300 hover:underline ml-2">Pipeline →</a></h1>
         <?php if ($can('markets.research')): ?>
         <button id="addBtn" class="px-3 py-1.5 rounded-xl bg-green-500/20 text-green-300 text-xs font-semibold">+ Register market</button>
         <?php endif; ?>
