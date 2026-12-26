@@ -37,8 +37,16 @@ class GrowthWork extends BaseCommand
         $worker   = new JobWorker();
         $workerId = 'cli-' . getmypid();
 
-        // Phase-1 scope: no domain handlers registered yet — the worker
-        // machinery is complete and tested; business handlers land per phase.
+        $db       = \Config\Database::connect();
+        $evidence = new \App\Services\Growth\EvidenceService($db);
+        $runner   = new \App\Services\Growth\ResearchRunner(
+            $db,
+            new \App\Services\Growth\MarketRegistry($db),
+            new \App\Services\Growth\MarketScoring($db, $evidence),
+            new \App\Services\Growth\KeywordIntelligence($db)
+        );
+        $runner->registerHandler($worker);
+
         $result = $worker->workOnce($workerId, $limit, $types);
 
         CLI::write(sprintf(
