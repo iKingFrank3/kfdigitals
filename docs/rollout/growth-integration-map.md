@@ -6,7 +6,7 @@
 
 | Environment | Reality today | Notes |
 |---|---|---|
-| Local dev | PHP 8.5.4, CI4 4.7.5, SSD-backed MySQL 26.10.0 @127.0.0.1:3307, DBs `kfd_dev` + `kfd_growth_test` | Engine replacement with MariaDB 10.11 still pending (P1.5) |
+| Local dev | PHP 8.5.4, CI4 4.7.5, SSD-backed **MariaDB 10.11.20** at 127.0.0.1:3308 (datadir on SSD volume, user kfd_dev), DBs kfd_dev + kfd_growth_test; fresh install + full suite verified green (417 tests). Old MySQL instance on 3307 retired, env backup kept locally | Exact production engine match — P1.5 done |
 | Staging `new.kfdigitals.com` (+ wildcard `*.new.kfdigitals.com`) | **Isolated** — app at `~/new.kfdigitals.com`, own `.env` (baseURL `https://new.kfdigitals.com/`), own database copy `kfdigita_hankhome_staging` (74 tables, full copy of live data as of 2026-12-25); **no cron jobs** point at it, so no automatic outbound email/nudges | Deploys via `./deploy-staging.sh` affect only staging. Residual risk: copy contains real customer PII — manual sends from staging admin could still reach real customers; treat staging data as sensitive |
 | Production `kfdigitals.com` | **Isolated** — app copy at `~/prod-app` (exact copy of the pre-split application), `~/public_html` symlink → `~/prod-app/public`, live database `kfdigita_hankhome_stg` (misleading name — it IS the production DB; renaming is a future owner-gated decision), 3 production cron workloads (`funnel:nudge`, `domains:process`, `compliance:renewal-scan`) run from `~/prod-app/spark` | **No production deploy script exists** — deploying to production is a deliberate manual act pending owner-gated process; growth flags OFF throughout |
 
@@ -56,8 +56,8 @@ Server access: SSH key auth via `.env.deploy` (gitignored). Production queries: 
 
 ## 5. Deployment paths
 
-- `./deploy-staging.sh` — currently deploys to the shared instance (i.e., effectively production). **Must not be treated as safe-staging until isolation lands.** Growth work ships only behind flags OFF; staging verification of flags ON requires the isolated environment.
-- Production deploy: unchanged manual process, owner-approved only, additive migrations after snapshot+restore rehearsal.
+- `./deploy-staging.sh` — deploys ONLY to isolated staging since P1.4 (own docroot, own .env, own database copy). Safe for iterative growth verification including flags ON.
+- Production deploy: manual owner-approved act — no script exists yet (P1.4 note). First rehearsal completed 2026-12-25 — see `backup-restore-rehearsal.md`; snapshot at `~/backups/` on server.
 
 ## 6. Credential/rotation register
 
