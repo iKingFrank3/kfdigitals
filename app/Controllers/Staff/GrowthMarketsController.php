@@ -27,6 +27,21 @@ class GrowthMarketsController extends StaffBase
         return new MarketRegistry($this->db);
     }
 
+    /**
+     * Researcher scoping guard: non-admin staff may only WRITE on markets
+     * assigned to them. Returns a redirect response when blocked, null when
+     * the action may proceed. Assignment revocation is immediate — the check
+     * reads the table fresh on every write.
+     */
+    private function scopeBlocked(int $marketId)
+    {
+        $scope = new \App\Services\Growth\ResearchScope($this->db);
+        if (! $scope->canWork($marketId, (int) ($this->staff['id'] ?? 0), $this->isAdmin())) {
+            return redirect()->to('/staff/growth/markets/' . $marketId . '?msg=' . urlencode('Not assigned to this market — ask an admin for assignment'));
+        }
+        return null;
+    }
+
     private function scoring(): MarketScoring
     {
         return new MarketScoring($this->db, new EvidenceService($this->db));
@@ -105,6 +120,15 @@ class GrowthMarketsController extends StaffBase
 
         $verdict = $scoring->canApprove($id);
 
+        $scope     = new \App\Services\Growth\ResearchScope($this->db);
+        $assignees = $scope->assigneesForMarket($id);
+        $staffList = [];
+        if ($this->isAdmin()) {
+            $staffList = $this->db->table('users')->select('id, username, role')
+                ->whereIn('role', ['admin', 'va'])->where('is_active', 1)
+                ->orderBy('username', 'asc')->limit(200)->get()->getResultArray();
+        }
+
         return $this->staffView('growth/market', [
             'market'    => $market,
             'evidence'  => $evidenceSvc->forMarket($id),
@@ -113,6 +137,9 @@ class GrowthMarketsController extends StaffBase
             'keywords'  => $keywords,
             'runs'      => $runs,
             'verdict'   => $verdict,
+            'assignees' => $assignees,
+            'staffList' => $staffList,
+            'assignedToMe' => $scope->isAssigned($id, (int) ($this->staff['id'] ?? 0)),
             'criteria'  => EvidenceService::CRITERIA,
             'sources'   => EvidenceService::SOURCES,
             'states'    => EvidenceService::STATES,
@@ -151,6 +178,9 @@ class GrowthMarketsController extends StaffBase
         if (! $market) {
             return redirect()->to('/staff/growth/markets?msg=' . urlencode('Market not found'));
         }
+        if ($blocked = $this->scopeBlocked($id)) {
+            return $blocked;
+        }
 
         $svc = new EvidenceService($this->db);
         $res = $svc->record($id, [
@@ -183,6 +213,10 @@ class GrowthMarketsController extends StaffBase
     {
         $to     = (string) $this->request->getPost('to');
         $reason = trim((string) $this->request->getPost('reason'));
+
+        if ($blocked = $this->scopeBlocked($id)) {
+            return $blocked;
+        }
 
         // Researchers may never approve/hold/reject — that's markets.review.
         if (in_array($to, ['approved', 'held', 'rejected'], true) && ! $this->can('markets.review')) {
@@ -238,6 +272,9 @@ class GrowthMarketsController extends StaffBase
     /** On-demand research run — converges with scheduled runs per the gate. */
     public function requestRun(int $id)
     {
+        if ($blocked = $this->scopeBlocked($id)) {
+            return $blocked;
+        }
         $dryRun = (string) $this->request->getPost('dry_run') === '1';
         $res    = $this->runner()->requestRun($id, [], (int) ($this->staff['id'] ?? 0) ?: null);
         if (! $res) {
@@ -251,6 +288,33 @@ class GrowthMarketsController extends StaffBase
         }
         $msg = $res['overlap'] ? 'A run is already active for this market — converged' : 'Research run queued';
         return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode($msg));
+    }
+
+    // -------------------------------------------------------- assignment ---
+
+    /** Admin-only: scope a researcher to this market. Idempotent + audited. */
+    public function assignResearcher(int $id)
+    {
+        $staffId = (int) $this->request->getPost('user_id');
+        if ($staffId < 1) {
+            return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Select a staff member'));
+        }
+        $scope = new \App\Services\Growth\ResearchScope($this->db);
+        $ok    = $scope->assign($id, $staffId, (int) ($this->staff['id'] ?? 0));
+        if ($ok) {
+            $this->audit('growth.researcher_assign', 'market', $id, ['user_id' => $staffId]);
+        }
+        $msg = $ok ? 'Researcher assigned' : 'Assignment failed — unknown market or user';
+        return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode($msg));
+    }
+
+    /** Admin-only: revoke a researcher assignment. Immediate effect. */
+    public function unassignResearcher(int $id)
+    {
+        $staffId = (int) $this->request->getPost('user_id');
+        (new \App\Services\Growth\ResearchScope($this->db))->unassign($id, $staffId);
+        $this->audit('growth.researcher_unassign', 'market', $id, ['user_id' => $staffId]);
+        return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Assignment revoked'));
     }
 
     // ------------------------------------------------------------- brief ---
@@ -285,6 +349,11 @@ class GrowthMarketsController extends StaffBase
             ->where('market_id', $id)->whereIn('role_type', ['supplier', 'both'])->where('active_state', 'active')
             ->countAllResults();
 
+        $prospects = $this->db->fieldExists('market_id', 'leads')
+            ? $this->db->table('leads')->where('market_id', $id)
+                ->orderBy('id', 'desc')->limit(50)->get()->getResultArray()
+            : [];
+
         return $this->staffView('growth/brief', [
             'market'        => $market,
             'score'         => $scoreRow,
@@ -294,6 +363,8 @@ class GrowthMarketsController extends StaffBase
             'events'        => $events,
             'providerCount' => $providerCount,
             'verdict'       => $this->scoring()->canApprove($id),
+            'prospects'     => $prospects,
+            'msg'           => (string) $this->request->getGet('msg'),
         ], 'growth-markets', 'Brief: ' . esc((string) ($market['service_name'] ?? '')) . ' | KF Digitals');
     }
 
@@ -308,6 +379,68 @@ class GrowthMarketsController extends StaffBase
         $this->audit('growth.share_mint', 'market', $id);
         $url = site_url('share/market/' . $token);
         return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Share link (7 days): ' . $url));
+    }
+
+    // -------------------------------------------------------------- CRM ---
+
+    /**
+     * Link a CRM prospect to this market — the market→pipeline connection
+     * (P2.6). Either attaches an existing lead or creates a new shell from
+     * the market's geography. Idempotent: re-linking converges, and a new
+     * prospect with the same name+city+market converges on the existing row.
+     * Lead states stay distinct from market states per the architecture.
+     */
+    public function linkProspect(int $id)
+    {
+        $market = $this->registry()->find($id);
+        if (! $market) {
+            return redirect()->to('/staff/growth/markets?msg=' . urlencode('Market not found'));
+        }
+        if (! $this->db->fieldExists('market_id', 'leads')) {
+            return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('CRM link unavailable — migration pending'));
+        }
+
+        $leadId = (int) $this->request->getPost('lead_id');
+        $name   = trim((string) $this->request->getPost('business_name'));
+
+        if ($leadId > 0) {
+            $lead = $this->db->table('leads')->where('id', $leadId)->get()->getRowArray();
+            if (! $lead) {
+                return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Lead not found'));
+            }
+            if ((int) ($lead['market_id'] ?? 0) === $id) {
+                return redirect()->to('/staff/growth/markets/' . $id . '?msg=' . urlencode('Already linked to this market'));
+            }
+            $this->db->table('leads')->where('id', $leadId)->update(['market_id' => $id]);
+            $this->audit('growth.crm_link', 'market', $id, ['lead_id' => $leadId, 'mode' => 'attach']);
+            return redirect()->to('/staff/growth/markets/' . $id . '/brief?msg=' . urlencode('Prospect linked to market'));
+        }
+
+        if ($name === '') {
+            return redirect()->to('/staff/growth/markets/' . $id . '/brief?msg=' . urlencode('Provide a lead id or a business name'));
+        }
+
+        $existing = $this->db->table('leads')
+            ->where('market_id', $id)->where('business_name', $name)
+            ->where('city', (string) ($market['city'] ?? ''))
+            ->get()->getRowArray();
+        if ($existing) {
+            return redirect()->to('/staff/growth/markets/' . $id . '/brief?msg=' . urlencode('Prospect already exists for this market — converged'));
+        }
+
+        $this->db->table('leads')->insert([
+            'business_name' => $name,
+            'city'          => $market['city'] ?? null,
+            'state'         => $market['state_code'] ?? null,
+            'industry'      => $market['service_name'] ?? null,
+            'market_id'     => $id,
+            'lead_status'   => 'new',
+            'created_by'    => (int) ($this->staff['id'] ?? 0) ?: null,
+            'notes'         => 'Sourced from market research: ' . ($market['service_name'] ?? '') . ' — ' . ($market['geo_name'] ?? ''),
+        ]);
+        $newId = (int) $this->db->insertID();
+        $this->audit('growth.crm_link', 'market', $id, ['lead_id' => $newId, 'mode' => 'create']);
+        return redirect()->to('/staff/growth/markets/' . $id . '/brief?msg=' . urlencode('CRM prospect created and linked'));
     }
 
     // ---------------------------------------------------------- pipeline ---

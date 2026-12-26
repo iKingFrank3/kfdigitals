@@ -105,6 +105,37 @@ $critLabels = [
         <?php endif; ?>
     </div>
 
+    <!-- CRM prospects -->
+    <div class="rounded-2xl border border-white/10 bg-white/5 p-5 mb-5">
+        <h2 class="text-sm font-semibold mb-3">CRM prospects <span class="text-gray-500 font-normal text-xs">(lead pipeline states stay distinct from market states)</span></h2>
+        <?php if (($msg ?? '') !== ''): ?>
+        <div class="mb-3 px-3 py-2 rounded-xl bg-brand-500/15 text-brand-200 text-xs"><?= esc($msg) ?></div>
+        <?php endif; ?>
+        <?php if (($prospects ?? []) === []): ?>
+        <p class="text-xs text-gray-500 mb-3">No prospects linked to this market yet.</p>
+        <?php else: ?>
+        <div class="space-y-1.5 mb-3">
+            <?php foreach ($prospects as $p): ?>
+            <div class="flex items-center gap-3 text-xs">
+                <a href="/staff/leads?search=<?= urlencode((string) $p['business_name']) ?>" class="text-brand-300 hover:underline font-medium"><?= esc($p['business_name']) ?></a>
+                <span class="text-gray-400"><?= esc((string) ($p['city'] ?? '')) ?></span>
+                <span class="px-1.5 py-0.5 rounded bg-white/10 text-gray-400"><?= esc($p['lead_status']) ?></span>
+                <span class="text-gray-600 ml-auto">#<?= (int) $p['id'] ?></span>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+        <?php if ($can('leads.manage')): ?>
+        <form method="post" action="/staff/growth/markets/<?= (int) $market['id'] ?>/prospect" class="flex flex-wrap gap-1.5">
+            <?= csrf_field() ?>
+            <input name="business_name" placeholder="New prospect business name" class="flex-1 !py-1 text-xs min-w-[180px]">
+            <input name="lead_id" placeholder="or existing lead #" class="!w-32 !py-1 text-xs">
+            <button class="px-2.5 py-1 rounded-lg bg-brand-500/20 text-brand-300 text-xs font-semibold">Link prospect</button>
+        </form>
+        <p class="mt-1.5 text-xs text-gray-600">Creates a CRM shell from this market's geography, or attaches an existing lead. Re-linking converges — never duplicates.</p>
+        <?php endif; ?>
+    </div>
+
     <!-- Evidence digest -->
     <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
         <h2 class="text-sm font-semibold mb-3">Evidence digest (<?= count($evidence) ?>)</h2>

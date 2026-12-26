@@ -1120,6 +1120,111 @@ MD,
                     ],
                 ],
             ],
+            // ------------------------------------------- 6 · MARKET RESEARCH --
+            [
+                'key'   => 'market-research',
+                'title' => 'Market research & evidence discipline',
+                'ref'   => 'Growth platform · Phase 2',
+                'lessons' => [
+                    [
+                        'key'   => 'research.evidence',
+                        'title' => 'Evidence discipline — unknown is not zero',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+Market research at KF Digitals runs on **recorded evidence**, not hunches. Every observation you capture has a criterion, a source, a date, and a result state.
+
+**The core rules:**
+- **Unknown is never zero.** If you couldn't check something, record it as `unknown` — never invent a number and never record zero because data was missing.
+- **Observed rows need substance:** a metric value, or qualitative notes describing exactly what you saw. "Seems fine" is not evidence.
+- **Not found is a real result.** If you searched properly and found nothing, record `not_found` — that is decision-useful information, not a failure to hide.
+- **Proxy data is capped.** CPCs and similar indirect signals can support a case but can never carry an approval alone. Approval requires observed unmet need (wait times, refusals, documented complaints) and observed economics (actual job values or quotes).
+- Every row carries its geography. Evidence from Dallas proves nothing about Austin.
+MD,
+                    ],
+                    [
+                        'key'   => 'research.workflow',
+                        'title' => 'The research workflow',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+**Lifecycle:** discovered → researching → review → approved/held/rejected → active.
+
+**Your part as a researcher:**
+1. You can only write on markets **assigned to you**. If a market isn't assigned, ask an admin — do not work around it.
+2. Capture evidence first: provider interviews, public directories, manual checks. Automated runs supplement this — they never replace firsthand observation.
+3. When evidence is sufficient, move the market to **review**. This automatically creates validation work in the queue.
+4. **You never approve, hold, or reject.** Review outcomes belong to staff with the review capability. Attempting to self-approve is a serious violation.
+5. Dry runs write nothing — use them to preview what a research run would do.
+
+**What good research looks like:** dated, sourced, repeatable observations that a reviewer can verify. Volume of rows means nothing; verifiability means everything.
+MD,
+                    ],
+                    [
+                        'key'   => 'research.safety',
+                        'title' => 'Research safety rules — acknowledge to continue',
+                        'type'  => 'ack',
+                        'ack_label' => 'I understand the evidence and sharing rules and will follow them on every market I research.',
+                        'body'  => <<<'MD'
+- Never fabricate evidence, demand figures, provider statements, or competitor data.
+- Never present estimates as guaranteed demand — internally or externally.
+- Share links are **sanitized but still sensitive**: they expire in 7 days, are not indexed, and must only be minted when there is a real business reason. Internal notes, source names, URLs, and staff identities must never reach external reports.
+- Capability boundaries are hard rules: no review actions without the review capability, no writes on unassigned markets, no schedule changes without the schedule capability.
+- When evidence contradicts a market you wanted to win, the evidence wins. Record it honestly — killing a bad market early is a success, not a failure.
+MD,
+                    ],
+                ],
+                'quiz' => [
+                    [
+                        'q' => 'You searched for provider wait-time data and found nothing usable. What do you record?',
+                        'options' => [
+                            'Nothing — no data means no row',
+                            'A zero value so the report is complete',
+                            'A not_found observation with the source you checked',
+                            'An estimate based on a nearby city',
+                        ],
+                        'correct' => 2,
+                    ],
+                    [
+                        'q' => 'What can approval NEVER rest on alone?',
+                        'options' => [
+                            'Provider interviews',
+                            'Observed average job values',
+                            'CPC proxy data and other indirect signals',
+                            'Documented customer complaints',
+                        ],
+                        'correct' => 2,
+                    ],
+                    [
+                        'q' => 'Who may approve a market?',
+                        'options' => [
+                            'Any researcher assigned to the market',
+                            'Staff holding the markets.review capability, with mandatory rationale',
+                            'Whoever ran the most research runs',
+                            'Anyone, as long as evidence exists',
+                        ],
+                        'correct' => 1,
+                    ],
+                    [
+                        'q' => 'You are not assigned to a market but have evidence for it. You…',
+                        'options' => [
+                            'Record it anyway — evidence helps everyone',
+                            'Ask an admin for assignment first',
+                            'Ask a colleague who is assigned to enter it under your name',
+                            'Keep it in a personal spreadsheet until assigned',
+                        ],
+                        'correct' => 1,
+                    ],
+                    [
+                        'q' => 'A share link recipient asks why the report lacks your internal notes and source names. The correct answer is…',
+                        'options' => [
+                            'A system bug — offer to paste the notes manually',
+                            'Shared reports are deliberately sanitized; internal details never leave the building',
+                            'The notes were deleted after review',
+                            'Notes are only kept for 7 days like the link',
+                        ],
+                        'correct' => 1,
+                    ],
+                ],
+            ],
         ];
     }
 

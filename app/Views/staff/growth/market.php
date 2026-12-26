@@ -247,6 +247,47 @@ $critLabels = [
             </div>
             <?php endif; ?>
 
+            <!-- Assignments -->
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                <h2 class="text-sm font-semibold mb-3">Research assignments</h2>
+                <?php if (($assignees ?? []) === []): ?>
+                <p class="text-xs text-gray-500 mb-2">No researchers assigned — non-admin staff cannot write on this market until assigned.</p>
+                <?php else: ?>
+                <div class="space-y-1 mb-2">
+                    <?php foreach ($assignees as $a): ?>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-gray-300"><?= esc($a['username'] ?? '#' . (int) $a['user_id']) ?></span>
+                        <?php if (($role ?? 'va') === 'admin'): ?>
+                        <form method="post" action="/staff/growth/markets/<?= (int) $market['id'] ?>/unassign" class="inline">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="user_id" value="<?= (int) $a['user_id'] ?>">
+                            <button class="text-red-300/70 hover:text-red-300 text-xs" title="Revoke — takes effect immediately">revoke</button>
+                        </form>
+                        <?php else: ?>
+                        <span class="text-gray-600"><?= esc(substr((string) $a['assigned_at'], 0, 10)) ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+                <?php if (($role ?? 'va') === 'admin' && ($staffList ?? []) !== []): ?>
+                <form method="post" action="/staff/growth/markets/<?= (int) $market['id'] ?>/assign" class="flex gap-1.5">
+                    <?= csrf_field() ?>
+                    <select name="user_id" class="flex-1 !py-1 text-xs">
+                        <?php foreach ($staffList as $s): ?>
+                        <option value="<?= (int) $s['id'] ?>"><?= esc($s['username']) ?> (<?= esc($s['role']) ?>)</option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button class="px-2.5 py-1 rounded-lg bg-brand-500/20 text-brand-300 text-xs font-semibold">Assign</button>
+                </form>
+                <?php endif; ?>
+                <?php if (($role ?? 'va') !== 'admin' && ! empty($assignedToMe)): ?>
+                <p class="text-xs text-green-300/80 mt-1">You are assigned — research writes are enabled for you on this market.</p>
+                <?php elseif (($role ?? 'va') !== 'admin'): ?>
+                <p class="text-xs text-amber-300/70 mt-1">You are not assigned — writes are locked. Ask an admin for assignment.</p>
+                <?php endif; ?>
+            </div>
+
             <!-- Runs -->
             <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
                 <h2 class="text-sm font-semibold mb-3">Research runs</h2>
