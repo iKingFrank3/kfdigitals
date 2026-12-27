@@ -2,6 +2,7 @@
 
 namespace App\Services\Growth;
 
+use App\Services\Growth\Adapters\AdapterRegistry;
 use CodeIgniter\Database\BaseConnection;
 
 /**
@@ -28,12 +29,16 @@ class ResearchRunner
     /** Nominal reservation per source call — adapters settle actuals once wired. */
     private const SOURCE_ESTIMATE_MICROS = 100000;
 
+    private AdapterRegistry $adapters;
+
     public function __construct(
         private readonly BaseConnection $db,
         private readonly MarketRegistry $registry,
         private readonly MarketScoring $scoring,
         private readonly KeywordIntelligence $keywords,
+        ?AdapterRegistry $adapters = null,
     ) {
+        $this->adapters = $adapters ?? new AdapterRegistry();
     }
 
     // ------------------------------------------------------------ schedules --
@@ -243,10 +248,13 @@ class ResearchRunner
             'missing_data'     => [],
         ];
 
-        // ---- source-budget controls --------------------------------------
+        // ---- source-budget controls + adapter gating ------------------------
+        // A source only enters $activeSources when its adapter exists, is
+        // configured, AND budget allowed a reservation. Everything else is
+        // reported honestly in the summary — never silently absent.
         $sourcesRequested = array_values(array_filter((array) ($filters['sources'] ?? [])));
-        $budget = new ApiBudget($this->db);
-        $sourcesAllowed = [];
+        $budget        = new ApiBudget($this->db);
+        $activeSources = []; // src => ['usage','adapter','cost','failed','rows']
         foreach ($sourcesRequested as $src) {
             $src = (string) $src;
             if ($dryRun) {
@@ -254,19 +262,21 @@ class ResearchRunner
                 $summary['sources'][] = ['source' => $src, 'allowed' => null, 'reason' => 'dry_run_unchecked'];
                 continue;
             }
-            $usageId = $budget->reserve($src, self::SOURCE_ESTIMATE_MICROS, 'run-' . $runId . '-' . $src, null, $run['market_id'] !== null ? (int) $run['market_id'] : null);
-            $allowed = $usageId !== null;
-            if ($allowed) {
-                $sourcesAllowed[] = $src;
-                // No live adapters yet — the reservation settles immediately at
-                // zero marginal work; adapters will settle actuals when wired.
-                $budget->settle($usageId, 0, true);
+            $adapter = $this->adapters->for($src);
+            if ($adapter === null) {
+                $summary['sources'][] = ['source' => $src, 'allowed' => null, 'reason' => 'no_adapter'];
+                continue;
             }
-            $summary['sources'][] = [
-                'source'  => $src,
-                'allowed' => $allowed,
-                'reason'  => $allowed ? 'budget_ok' : 'budget_denied',
-            ];
+            if (! $adapter->configured()) {
+                $summary['sources'][] = ['source' => $src, 'allowed' => null, 'reason' => 'unconfigured'];
+                continue;
+            }
+            $usageId = $budget->reserve($src, self::SOURCE_ESTIMATE_MICROS, 'run-' . $runId . '-' . $src, null, $run['market_id'] !== null ? (int) $run['market_id'] : null);
+            if ($usageId === null) {
+                $summary['sources'][] = ['source' => $src, 'allowed' => false, 'reason' => 'budget_denied'];
+                continue;
+            }
+            $activeSources[$src] = ['usage' => $usageId, 'adapter' => $adapter, 'cost' => 0, 'failed' => false, 'rows' => 0];
         }
 
         // ---- market resolution ---------------------------------------------
@@ -315,12 +325,39 @@ class ResearchRunner
         }));
         $summary['markets_matched'] = count($markets);
 
-        // ---- per-market recompute ---------------------------------------------
+        // ---- per-market: evidence collection THEN recompute ----------------
+        // Adapters run first so freshly captured evidence feeds this same
+        // run's scoring recompute — one pass, no stale reads.
+        $evidenceSvc = new EvidenceService($this->db);
         foreach ($markets as $market) {
             if ($dryRun || $market['id'] === null) {
                 continue;
             }
             $mid = (int) $market['id'];
+
+            $kwRows = $this->db->table('market_keywords')->where('market_id', $mid)->get()->getResultArray();
+
+            foreach ($activeSources as $src => &$state) {
+                $input             = $market;
+                $input['keywords'] = array_column($kwRows, 'keyword');
+                $result            = $state['adapter']->collect($input);
+                $state['cost'] += (int) ($result['cost'] ?? 0);
+                if (in_array($result['status'] ?? 'error', ['error', 'partial'], true)) {
+                    $state['failed'] = true;
+                }
+                foreach ((array) ($result['rows'] ?? []) as $row) {
+                    $rec = $evidenceSvc->record($mid, $row + [
+                        'run_id'      => $runId,
+                        'source_type' => $src,
+                        'source_name' => $state['adapter']->sourceName(),
+                        'observed_at' => gmdate('Y-m-d'),
+                    ]);
+                    if ($rec !== null && $rec['created']) {
+                        $state['rows']++;
+                    }
+                }
+            }
+            unset($state);
 
             $scored = $this->scoring->score($mid, $runId);
             if ($scored) {
@@ -332,7 +369,6 @@ class ResearchRunner
                 }
             }
 
-            $kwRows = $this->db->table('market_keywords')->where('market_id', $mid)->get()->getResultArray();
             $providerCount = (int) $this->db->table('market_businesses')
                 ->where('market_id', $mid)->whereIn('role_type', ['supplier', 'both'])->where('active_state', 'active')
                 ->countAllResults();
@@ -343,10 +379,27 @@ class ResearchRunner
             }
         }
 
+        // ---- settle budgets with actuals + report capture ----------------------
+        $adapterFailed = false;
+        foreach ($activeSources as $src => $state) {
+            $budget->settle($state['usage'], $state['cost'], ! $state['failed']);
+            if ($state['failed']) {
+                $adapterFailed = true;
+            }
+            $summary['sources'][] = [
+                'source'  => $src,
+                'allowed' => true,
+                'reason'  => $state['failed'] ? 'adapter_errors' : 'captured',
+                'rows'    => $state['rows'],
+                'cost_micros' => $state['cost'],
+            ];
+        }
+
         // ---- final status ---------------------------------------------------------
-        $deniedSources = array_filter($summary['sources'], static fn ($s) => $s['allowed'] === false);
+        $deniedSources  = array_filter($summary['sources'], static fn ($s) => ($s['allowed'] ?? null) === false);
+        $blockedSources = array_filter($summary['sources'], static fn ($s) => in_array($s['reason'] ?? '', ['unconfigured', 'no_adapter'], true));
         $status = 'complete';
-        if ($deniedSources !== [] || $summary['missing_data'] !== []) {
+        if ($deniedSources !== [] || $blockedSources !== [] || $adapterFailed || $summary['missing_data'] !== []) {
             $status = 'partial'; // visible partiality — never silent zeros
         }
 
