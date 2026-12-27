@@ -26,8 +26,56 @@ class EvidenceService
 
     public const STATES = ['observed', 'not_found', 'unknown', 'error'];
 
+    /**
+     * Canonical fixture marker. Rows whose facts carry fixture-shaped
+     * provenance (fixture/mock/test/sample/demo flags or provenance labels)
+     * are normalized at ingestion so downstream logic has exactly one key
+     * to check. Fixture evidence is NOT real market observation: it may
+     * inform preview scores, but it can never qualify a market for
+     * approval, publication or commercial expansion.
+     */
+    public const FIXTURE_KEY = 'fixture';
+
+    private const FIXTURE_PROVENANCE_WORDS = ['fixture', 'mock', 'test', 'sample', 'demo', 'synthetic'];
+
     public function __construct(private readonly BaseConnection $db)
     {
+    }
+
+    /** True when an evidence row is fixture-tagged (reads facts JSON). */
+    public static function isFixture(array $row): bool
+    {
+        $facts = json_decode((string) ($row['facts'] ?? ''), true);
+        return is_array($facts) && ! empty($facts[self::FIXTURE_KEY]);
+    }
+
+    /**
+     * Normalize fixture provenance into the canonical facts flag. Detects
+     * explicit fixture flags as well as provenance labels like
+     * {"provenance":"mock"} or {"provenance":"test-fixture"}.
+     */
+    public static function tagFixtureFacts(array $facts): array
+    {
+        if (! empty($facts[self::FIXTURE_KEY])) {
+            $facts[self::FIXTURE_KEY] = true;
+            return $facts;
+        }
+        foreach (self::FIXTURE_PROVENANCE_WORDS as $word) {
+            if (! empty($facts[$word])) {
+                $facts[self::FIXTURE_KEY] = true;
+                return $facts;
+            }
+        }
+        $provenance = strtolower((string) ($facts['provenance'] ?? ''));
+        if ($provenance !== '') {
+            foreach (self::FIXTURE_PROVENANCE_WORDS as $word) {
+                if (str_contains($provenance, $word)) {
+                    $facts[self::FIXTURE_KEY] = true;
+                    return $facts;
+                }
+            }
+        }
+        return $facts;
     }
 
     public static function keyFor(int $marketId, string $criterion, string $sourceType, string $sourceRef, string $metricKey, string $observedAt): string
@@ -112,7 +160,9 @@ class EvidenceService
             'result_state'   => $state,
             'confidence'     => $confidence,
             'notes'          => $notes !== '' ? $notes : null,
-            'facts'          => isset($data['facts']) ? json_encode($data['facts']) : null,
+            'facts'          => isset($data['facts']) && is_array($data['facts'])
+                ? json_encode(self::tagFixtureFacts($data['facts']))
+                : (isset($data['facts']) ? json_encode($data['facts']) : null),
             'valid_until'    => $data['valid_until'] ?? null,
             'recorded_by'    => $data['recorded_by'] ?? null,
             'created_at'     => $now,

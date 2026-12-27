@@ -210,25 +210,39 @@ class MarketScoring
     }
 
     /**
+     * Minimum distinct scoring criteria that must carry non-fixture observed
+     * evidence before approval is even possible. Mock/incomplete evidence
+     * alone can never qualify a market — approval requires real-evidence
+     * coverage breadth, not just two hand-picked rows.
+     */
+    public const MIN_REAL_CRITERIA_FOR_APPROVAL = 3;
+
+    /**
      * Approval gate per contract: actual evidence of unmet need AND feasible
      * economics are required — low supplier count alone never suffices, and
-     * proxy-only scores are structurally barred. Returns ok + human-readable
-     * blockers so the UI can explain exactly what's missing.
+     * proxy-only scores are structurally barred. Fixture-tagged evidence
+     * (mock/test/sample rows) NEVER counts toward approval: not for unmet
+     * need, not for economics, not for disqualifiers, not for coverage.
+     * Returns ok + human-readable blockers so the UI can explain exactly
+     * what's missing.
      */
     public function canApprove(int $marketId): array
     {
         $latest  = $this->evidence->latestObserved($marketId);
         $allRows = $this->evidence->forMarket($marketId);
+        $realRows = array_values(array_filter($allRows, static fn ($r) => ! EvidenceService::isFixture($r)));
         $blockers = [];
 
-        $hard = array_filter($this->scanDisqualifiers($allRows), static fn ($d) => in_array($d['type'], self::HARD_DISQUALIFIERS, true));
+        $hard = array_filter($this->scanDisqualifiers($realRows), static fn ($d) => in_array($d['type'], self::HARD_DISQUALIFIERS, true));
         foreach ($hard as $d) {
             $blockers[] = 'Hard disqualifier: ' . $d['type'] . ($d['notes'] !== '' ? ' — ' . $d['notes'] : '');
         }
 
-        $unmet = $this->metric($latest, 'unmet_need', 'provider_wait_days');
+        $unmetRow = $latest['unmet_need|provider_wait_days'] ?? null;
+        $unmet = ($unmetRow && ! EvidenceService::isFixture($unmetRow) && $unmetRow['metric_value'] !== null)
+            ? (float) $unmetRow['metric_value'] : null;
         $hasQualitativeUnmet = false;
-        foreach ($allRows as $row) {
+        foreach ($realRows as $row) {
             if ($row['criterion'] === 'unmet_need' && $row['result_state'] === 'observed' && ! empty($row['notes'])) {
                 $hasQualitativeUnmet = true;
                 break;
@@ -238,9 +252,28 @@ class MarketScoring
             $blockers[] = 'No observed unmet-need evidence (wait times, refusals, or documented qualitative evidence required)';
         }
 
-        $ticket = $this->metric($latest, 'economics', 'average_ticket_usd');
+        $ticketRow = $latest['economics|average_ticket_usd'] ?? null;
+        $ticket = ($ticketRow && ! EvidenceService::isFixture($ticketRow) && $ticketRow['metric_value'] !== null)
+            ? (float) $ticketRow['metric_value'] : null;
         if ($ticket === null) {
             $blockers[] = 'No observed economics evidence (average ticket / job value — CPC or supplier scarcity alone cannot support approval)';
+        }
+
+        // Real-evidence coverage floor: count distinct scoring criteria with
+        // at least one non-fixture observed row (metric or documented notes).
+        $covered = [];
+        foreach ($realRows as $row) {
+            if ($row['result_state'] !== 'observed' || ! array_key_exists($row['criterion'], self::MAX)) {
+                continue;
+            }
+            if ($row['metric_value'] !== null || ! empty($row['notes'])) {
+                $covered[$row['criterion']] = true;
+            }
+        }
+        if (count($covered) < self::MIN_REAL_CRITERIA_FOR_APPROVAL) {
+            $blockers[] = 'Insufficient real-evidence coverage: ' . count($covered) . ' of ' . count(self::MAX)
+                . ' criteria observed (minimum ' . self::MIN_REAL_CRITERIA_FOR_APPROVAL
+                . ' required) — mock or thin evidence cannot qualify a market';
         }
 
         return ['ok' => $blockers === [], 'blockers' => $blockers];

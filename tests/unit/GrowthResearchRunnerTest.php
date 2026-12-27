@@ -62,6 +62,7 @@ class GrowthResearchRunnerTest extends CIUnitTestCase
         }
         foreach ($this->marketIds as $id) {
             $this->dbx->table('research_evidence')->where('market_id', $id)->delete();
+            $this->dbx->table('market_composite_scores')->where('market_id', $id)->delete();
             $this->dbx->table('markets')->where('id', $id)->delete();
         }
         if ($this->fixtureUserId > 0) {

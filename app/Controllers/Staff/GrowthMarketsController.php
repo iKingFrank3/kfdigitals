@@ -109,6 +109,11 @@ class GrowthMarketsController extends StaffBase
             ->get()->getRowArray();
         $rationale = $scoreRow ? json_decode((string) $scoreRow['rationale'], true) : null;
 
+        $compositeRow = $this->db->table('market_composite_scores')
+            ->where('market_id', $id)->orderBy('id', 'desc')->limit(1)
+            ->get()->getRowArray();
+        $compositeInputs = $compositeRow ? json_decode((string) $compositeRow['inputs_json'], true) : null;
+
         $keywords = $this->db->table('market_keywords')
             ->where('market_id', $id)
             ->orderBy('opportunity_score', 'desc') // NULLs sink last in MariaDB DESC — unknowns never outrank scored rows
@@ -134,6 +139,8 @@ class GrowthMarketsController extends StaffBase
             'evidence'  => $evidenceSvc->forMarket($id),
             'score'     => $scoreRow,
             'rationale' => $rationale,
+            'composite' => $compositeRow,
+            'compositeInputs' => $compositeInputs,
             'keywords'  => $keywords,
             'runs'      => $runs,
             'verdict'   => $verdict,

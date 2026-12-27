@@ -174,6 +174,9 @@ class GrowthMarketScoringTest extends CIUnitTestCase
         // even without a numeric wait measurement.
         $m = $this->makeMarket('Walburg');
         $this->ev($m, 'economics', 'average_ticket_usd', 900);
+        // Third criterion — approval requires real-evidence breadth (3 of 6),
+        // not just two hand-picked rows.
+        $this->ev($m, 'demand', 'monthly_search_volume', 1200);
         $this->ev($m, 'unmet_need', 'provider_refusals', null, [
             'notes'      => 'Three providers declined new customers this quarter',
             'metric_key' => 'provider_refusals',

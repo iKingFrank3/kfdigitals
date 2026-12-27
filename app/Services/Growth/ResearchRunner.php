@@ -329,6 +329,11 @@ class ResearchRunner
         // Adapters run first so freshly captured evidence feeds this same
         // run's scoring recompute — one pass, no stale reads.
         $evidenceSvc = new EvidenceService($this->db);
+        $composite   = new CompositeScoring(
+            $this->db,
+            new SeoOpportunityScoring($this->db, $evidenceSvc),
+            new MonetizationOpportunityScoring($this->db, $evidenceSvc)
+        );
         foreach ($markets as $market) {
             if ($dryRun || $market['id'] === null) {
                 continue;
@@ -359,6 +364,11 @@ class ResearchRunner
             }
             unset($state);
 
+            // Derive market-level aggregates (monthly_search_volume,
+            // cpc_high_cents) from any freshly captured per-keyword rows so
+            // automated adapter data actually feeds the scoring recompute.
+            (new EvidenceAggregator($this->db, $evidenceSvc))->derive($mid, $runId);
+
             $scored = $this->scoring->score($mid, $runId);
             if ($scored) {
                 $summary['markets_scored']++;
@@ -367,6 +377,13 @@ class ResearchRunner
                         $summary['missing_data'][] = ['market_id' => $mid, 'criterion' => $crit];
                     }
                 }
+            }
+
+            // Three-score composite: append-only row snapshotting the 40/30/30
+            // weights, computed AFTER the market score recompute so it reads
+            // this run's fresh inputs.
+            if ($composite->compute($mid) !== null) {
+                $summary['composites_computed'] = ($summary['composites_computed'] ?? 0) + 1;
             }
 
             $providerCount = (int) $this->db->table('market_businesses')

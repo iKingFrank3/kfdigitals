@@ -258,6 +258,13 @@ class GrowthMarketsUiTest extends CIUnitTestCase
             'metric_key' => 'average_ticket_usd', 'metric_value' => '450', 'unit' => 'usd', 'observed_at' => '2026-12-20',
             'result_state' => 'observed', 'source_geo_key' => (string) $market['geo_key'],
         ]);
+        // Third criterion — the approval gate requires real-evidence coverage
+        // breadth (3 of 6 criteria), not two hand-picked rows.
+        $evidence->record($mid, [
+            'criterion' => 'supply', 'source_type' => 'places_api', 'source_name' => 'Google Places',
+            'metric_key' => 'active_supplier_count', 'metric_value' => 4, 'unit' => 'suppliers', 'observed_at' => '2026-12-20',
+            'result_state' => 'observed', 'source_geo_key' => (string) $market['geo_key'],
+        ]);
         $scoring = new MarketScoring($this->dbx, $evidence);
         $scoring->score($mid);
         $this->trackNewRows($mid);

@@ -64,6 +64,7 @@ class GrowthAdaptersTest extends CIUnitTestCase
             $this->dbx->table('research_evidence')->whereIn('market_id', $residue)->delete();
             $this->dbx->table('market_keywords')->whereIn('market_id', $residue)->delete();
             $this->dbx->table('research_runs')->whereIn('market_id', $residue)->delete();
+            $this->dbx->table('market_composite_scores')->whereIn('market_id', $residue)->delete();
             $this->dbx->table('markets')->whereIn('id', $residue)->delete();
         }
         $this->dbx->table('growth_api_usage')->whereIn('integration', ['keyword_api', 'places_api', 'serp_api'])->delete();
@@ -108,6 +109,7 @@ class GrowthAdaptersTest extends CIUnitTestCase
         foreach ($this->marketIds as $id) {
             $this->dbx->table('research_evidence')->where('market_id', $id)->delete();
             $this->dbx->table('market_keywords')->where('market_id', $id)->delete();
+            $this->dbx->table('market_composite_scores')->where('market_id', $id)->delete();
             $this->dbx->table('markets')->where('id', $id)->delete();
         }
         if ($this->fixtureUserId > 0) {
@@ -460,9 +462,18 @@ class GrowthAdaptersTest extends CIUnitTestCase
         $this->trackUsageRows();
         $this->trackScoresFor((int) $market['id']);
 
-        $count = $this->dbx->table('research_evidence')->where('market_id', (int) $market['id'])->countAllResults();
-        $this->assertLessThanOrEqual(2, $count, 'one volume row + one cpc row — no duplicates on replay');
-        $this->assertGreaterThanOrEqual(1, $count, 'evidence exists');
+        // Pipeline shape: one raw volume row + one raw cpc row from the
+        // adapter, plus one derived monthly_search_volume + one derived
+        // cpc_high_cents row from the aggregator. ANY duplication on replay
+        // — raw or derived — pushes one of these counts past 1.
+        $rows = $this->dbx->table('research_evidence')->where('market_id', (int) $market['id'])->get()->getResultArray();
+        $byMetric = [];
+        foreach ($rows as $row) {
+            $byMetric[$row['metric_key']] = ($byMetric[$row['metric_key']] ?? 0) + 1;
+        }
+        foreach (['search_volume', 'cpc', 'monthly_search_volume', 'cpc_high_cents'] as $key) {
+            $this->assertSame(1, $byMetric[$key] ?? 0, "exactly one {$key} row — no duplicates on replay");
+        }
     }
 
     public function testUnconfiguredSourceReportsHonestPartial(): void

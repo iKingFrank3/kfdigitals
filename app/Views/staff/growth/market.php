@@ -80,6 +80,58 @@ $critLabels = [
                 <?php endif; ?>
             </div>
 
+            <!-- Composite: three-score intelligence -->
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold">Composite Score</h2>
+                    <?php if ($composite): ?>
+                    <span class="text-xs text-gray-500"><?= esc(substr((string) $composite['computed_at'], 0, 16)) ?> · weights <?= esc(number_format((float) $composite['weight_market'] * 100, 0)) ?>/<?= esc(number_format((float) $composite['weight_seo'] * 100, 0)) ?>/<?= esc(number_format((float) $composite['weight_monetization'] * 100, 0)) ?></span>
+                    <?php endif; ?>
+                </div>
+                <?php if (! $composite): ?>
+                <p class="text-sm text-gray-500">Not computed yet — composites are written at the end of each research run.</p>
+                <?php else: ?>
+                <div class="flex items-baseline gap-4 mb-4">
+                    <div class="text-3xl font-bold text-brand-300"><?= esc(number_format((float) $composite['composite_score'], 1)) ?></div>
+                    <div class="text-xs text-gray-500">lower-bound composite — unknown components contribute zero, never optimistic guesses</div>
+                </div>
+                <div class="space-y-1.5">
+                    <?php
+                    $components = [
+                        'market'       => ['label' => 'Market Opportunity', 'weight' => (float) $composite['weight_market'], 'score' => $composite['market_opportunity_score'], 'conf' => $composite['market_opportunity_confidence']],
+                        'seo'          => ['label' => 'SEO Opportunity', 'weight' => (float) $composite['weight_seo'], 'score' => $composite['seo_opportunity_score'], 'conf' => $composite['seo_opportunity_confidence']],
+                        'monetization' => ['label' => 'Monetization Opportunity', 'weight' => (float) $composite['weight_monetization'], 'score' => $composite['monetization_opportunity_score'], 'conf' => $composite['monetization_opportunity_confidence']],
+                    ];
+                    foreach ($components as $ckey => $c): ?>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="w-44 text-gray-400"><?= esc($c['label']) ?> <span class="text-gray-600">(<?= esc(number_format($c['weight'] * 100, 0)) ?>%)</span></span>
+                        <?php if ($c['score'] === null): ?>
+                        <span class="text-gray-600 italic">unknown — no inputs yet</span>
+                        <?php else: ?>
+                        <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                            <div class="h-full rounded-full bg-brand-400" style="width: <?= max(0, min(100, (float) $c['score'])) ?>%"></div>
+                        </div>
+                        <span class="w-14 text-right text-gray-300"><?= esc(number_format((float) $c['score'], 1)) ?></span>
+                        <span class="w-16 text-gray-500" title="Input coverage — unknown inputs cap confidence"><?= esc(number_format((float) $c['conf'] * 100, 0)) ?>% cov</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php
+                $seoInputs = $compositeInputs['components']['seo']['inputs'] ?? [];
+                $unknownSeo = array_keys(array_filter($seoInputs, static fn ($i) => $i === null));
+                $monInputs = $compositeInputs['components']['monetization']['inputs'] ?? [];
+                $unknownMon = array_keys(array_filter($monInputs, static fn ($i) => $i === null));
+                if ($unknownSeo !== [] || $unknownMon !== []): ?>
+                <div class="mt-3 text-xs text-gray-500">
+                    Missing inputs —
+                    <?php if ($unknownSeo !== []): ?>SEO: <?= esc(implode(', ', array_map(static fn ($k) => str_replace('_', ' ', $k), $unknownSeo))) ?>. <?php endif; ?>
+                    <?php if ($unknownMon !== []): ?>Monetization: <?= esc(implode(', ', array_map(static fn ($k) => str_replace('_', ' ', $k), $unknownMon))) ?>.<?php endif; ?>
+                </div>
+                <?php endif; ?>
+                <?php endif; ?>
+            </div>
+
             <!-- Evidence -->
             <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
                 <div class="flex items-center justify-between mb-3">
