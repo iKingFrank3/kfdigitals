@@ -35,8 +35,11 @@ if ($isCustomerSubdomain) {
     $routes->match(['GET', 'POST'], 'api/shop',            'SalesApi::shop');
     $routes->get( 'api/booking/slots',                   'BookingApi::slots');
     $routes->post('api/booking',                         'BookingApi::book');
-    $routes->match(['GET', 'POST'], '(:any)',              'SiteController::subdomainSite/$1');
-    $routes->get('/',                                      'SiteController::subdomainSite');
+    // host_claims decides what a first label means: market-asset labels
+    // render the KF asset host; customer/unknown labels delegate verbatim
+    // to the legacy subdomain site path inside the dispatcher.
+    $routes->match(['GET', 'POST'], '(:any)',              'MarketSiteController::subdomainDispatch/$1');
+    $routes->get('/',                                      'MarketSiteController::subdomainDispatch');
     return;
 }
 
@@ -314,6 +317,17 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->get('growth/work',                       'Staff\GrowthWorkController::index', ['filter' => 'staff:cap,workitems.view']);
     $routes->post('growth/work/(:num)/claim',         'Staff\GrowthWorkController::claim/$1', ['filter' => 'staff:cap,workitems.manage']);
     $routes->post('growth/work/(:num)/transition',    'Staff\GrowthWorkController::transition/$1', ['filter' => 'staff:cap,workitems.manage']);
+    // ---- Growth market assets (portfolio, publish workflow, hosts) ----
+    $routes->get('growth/assets',                        'Staff\GrowthAssetsController::index', ['filter' => 'staff:cap,assets.view']);
+    $routes->get('growth/assets/(:num)',                 'Staff\GrowthAssetsController::show/$1', ['filter' => 'staff:cap,assets.view']);
+    $routes->post('growth/assets/create',                'Staff\GrowthAssetsController::create', ['filter' => 'staff:cap,assets.edit']);
+    $routes->post('growth/assets/(:num)/draft',          'Staff\GrowthAssetsController::saveDraft/$1', ['filter' => 'staff:cap,assets.edit']);
+    $routes->post('growth/assets/(:num)/publish',        'Staff\GrowthAssetsController::publish/$1', ['filter' => 'staff:cap,assets.publish']);
+    $routes->post('growth/assets/(:num)/pause',          'Staff\GrowthAssetsController::pause/$1', ['filter' => 'staff:cap,assets.publish']);
+    $routes->post('growth/assets/(:num)/retire',         'Staff\GrowthAssetsController::retire/$1', ['filter' => 'staff:cap,assets.publish']);
+    $routes->post('growth/assets/(:num)/rollback',       'Staff\GrowthAssetsController::rollback/$1', ['filter' => 'staff:cap,assets.publish']);
+    $routes->post('growth/assets/(:num)/host',           'Staff\GrowthAssetsController::assignHost/$1', ['filter' => 'staff:cap,assets.edit']);
+    $routes->post('growth/assets/(:num)/host/release',   'Staff\GrowthAssetsController::releaseHost/$1', ['filter' => 'staff:cap,assets.publish']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

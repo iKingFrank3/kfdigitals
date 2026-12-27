@@ -506,6 +506,7 @@ class CheckoutController extends BaseController
                 'set_password_expires' => date('Y-m-d H:i:s', strtotime('+48 hours')),
             ]);
             $userId = (int) $this->db->insertID();
+            $this->claimUsernameHost($username, $userId);
         }
 
         // Marketing consent is NOT implied by purchase — it stays exactly
@@ -1052,6 +1053,7 @@ class CheckoutController extends BaseController
                 'set_password_expires' => date('Y-m-d H:i:s', strtotime('+48 hours')),
             ]);
             $userId = (int) $this->db->insertID();
+            $this->claimUsernameHost($username, $userId);
         }
 
         // DFY queue — same shape as portal service purchases so the staff
@@ -1377,5 +1379,28 @@ class CheckoutController extends BaseController
     private function fail(string $msg, int $status = 400)
     {
         return $this->response->setStatusCode($status)->setJSON(['success' => false, 'message' => $msg]);
+    }
+
+    /**
+     * Best-effort customer host claim for a newly registered username.
+     * host_claims is the collision authority for first-label ownership
+     * going forward; a failure here must NEVER break checkout fulfillment
+     * (payment already happened) — drift is surfaced by the registry
+     * collision audit instead.
+     */
+    private function claimUsernameHost(string $username, int $userId): void
+    {
+        try {
+            if (! $this->db->tableExists('host_claims')) {
+                return;
+            }
+            $label = \App\Services\Growth\HostRegistry::normalize($username);
+            if ($label === null) {
+                return; // path-only username (dots/underscores) — never a subdomain
+            }
+            (new \App\Services\Growth\HostRegistry($this->db))->claimForCustomer($label, $userId);
+        } catch (\Throwable $e) {
+            log_message('error', 'customer host claim failed :: ' . $e->getMessage());
+        }
     }
 }

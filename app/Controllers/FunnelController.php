@@ -965,6 +965,25 @@ class FunnelController extends BaseController
         if (! preg_match('/^[a-z0-9][a-z0-9_.-]{2,30}$/', $username) || in_array($username, $reserved, true)) {
             return false;
         }
+        // host_claims collision check: a label claimed by a market asset or
+        // reserved for infrastructure can never become a customer username —
+        // {label}.kfdigitals.com must resolve to exactly one owner class.
+        // Usernames with dots/underscores can't be DNS labels, so registry
+        // normalization won't match them — the check is a no-op for those.
+        try {
+            if ($this->db->tableExists('host_claims')) {
+                $label = \App\Services\Growth\HostRegistry::normalize($username);
+                if ($label !== null
+                    && $this->db->table('host_claims')->where('host_label', $label)->countAllResults() > 0) {
+                    return false;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fail closed: if the registry can't be read, don't hand out
+            // potentially colliding usernames.
+            log_message('error', 'host_claims availability check failed: ' . $e->getMessage());
+            return false;
+        }
         return $this->db->table('users')->where('username', $username)->countAllResults() === 0
             && $this->db->table('leads')->where('username', $username)->countAllResults() === 0;
     }
