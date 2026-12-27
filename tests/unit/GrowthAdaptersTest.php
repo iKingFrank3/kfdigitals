@@ -45,6 +45,30 @@ class GrowthAdaptersTest extends CIUnitTestCase
         $this->flushDbCache();
         $this->dbx    = Database::connect();
         $this->runKey = 'adptest-' . bin2hex(random_bytes(4));
+
+        // Self-heal residue from interrupted prior runs: budget rows collide
+        // on the integration+period unique key, market rows chain through FKs.
+        $residue = array_column(
+            $this->dbx->table('markets')->select('id')->like('service_name', 'Cleaning adptest-', 'after')->get()->getResultArray(),
+            'id'
+        );
+        if ($residue !== []) {
+            $staleScores = array_column(
+                $this->dbx->table('market_scores')->select('id')->whereIn('market_id', $residue)->get()->getResultArray(),
+                'id'
+            );
+            if ($staleScores !== []) {
+                $this->dbx->table('market_score_evidence')->whereIn('score_id', $staleScores)->delete();
+            }
+            $this->dbx->table('market_scores')->whereIn('market_id', $residue)->delete();
+            $this->dbx->table('research_evidence')->whereIn('market_id', $residue)->delete();
+            $this->dbx->table('market_keywords')->whereIn('market_id', $residue)->delete();
+            $this->dbx->table('research_runs')->whereIn('market_id', $residue)->delete();
+            $this->dbx->table('markets')->whereIn('id', $residue)->delete();
+        }
+        $this->dbx->table('growth_api_usage')->whereIn('integration', ['keyword_api', 'places_api', 'serp_api'])->delete();
+        $this->dbx->table('growth_api_budgets')->whereIn('integration', ['keyword_api', 'places_api', 'serp_api'])->delete();
+        $this->dbx->table('users')->like('username', 'adptest-', 'after')->delete();
         $this->dbx->table('users')->insert(['username' => $this->runKey, 'email' => $this->runKey . '@fixture.local']);
         $this->fixtureUserId = (int) $this->dbx->insertID();
 
@@ -70,6 +94,7 @@ class GrowthAdaptersTest extends CIUnitTestCase
             $this->dbx->table('market_scores')->where('id', $id)->delete();
         }
         foreach ($this->runIds as $id) {
+            $this->dbx->table('research_evidence')->where('run_id', $id)->delete();
             $this->dbx->table('research_runs')->where('id', $id)->delete();
         }
         foreach ($this->jobIds as $id) {
@@ -327,5 +352,191 @@ class GrowthAdaptersTest extends CIUnitTestCase
         return $market;
     }
 
-    // @@TESTS@@
+    private function makeBudgets(string $integration, int $limitMicros = 100000000): void
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        foreach ([['day', gmdate('Y-m-d')], ['month', gmdate('Y-m-01')]] as [$type, $start]) {
+            $this->dbx->table('growth_api_budgets')->insert([
+                'integration'  => $integration,
+                'period_type'  => $type,
+                'period_start' => $start,
+                'limit_micros' => $limitMicros,
+                'updated_at'   => $now,
+            ]);
+            $this->budgetIds[] = (int) $this->dbx->insertID();
+        }
+    }
+
+    private function fakeKeywordTransport(): callable
+    {
+        return static fn (): array => ['code' => 200, 'body' => json_encode([
+            'cost'  => 0.10,
+            'tasks' => [['result' => [
+                ['keyword' => 'maid service austin', 'search_volume' => 1300, 'cpc' => 4.25],
+            ]]],
+        ])];
+    }
+
+    private function runnerWith(array $transports): ResearchRunner
+    {
+        $evidence = new EvidenceService($this->dbx);
+        return new ResearchRunner(
+            $this->dbx,
+            new MarketRegistry($this->dbx),
+            new MarketScoring($this->dbx, $evidence),
+            new KeywordIntelligence($this->dbx),
+            new AdapterRegistry($transports)
+        );
+    }
+
+    private function trackUsageRows(): void
+    {
+        foreach ($this->dbx->table('growth_api_usage')->get()->getResultArray() as $u) {
+            $id = (int) $u['id'];
+            if (! in_array($id, $this->usageIds, true)) {
+                $this->usageIds[] = $id;
+            }
+        }
+    }
+
+    private function trackScoresFor(int $marketId): void
+    {
+        foreach ($this->dbx->table('market_scores')->where('market_id', $marketId)->get()->getResultArray() as $s) {
+            if (! in_array((int) $s['id'], $this->scoreIds, true)) {
+                $this->scoreIds[] = (int) $s['id'];
+            }
+        }
+    }
+
+    public function testRunCollectsEvidenceAndSettlesActualCost(): void
+    {
+        $this->setEnv('DATAFORSEO_LOGIN', 'test');
+        $this->setEnv('DATAFORSEO_PASSWORD', 'test');
+        $this->makeBudgets('keyword_api');
+        $market = $this->makeKeywordMarket();
+        $runner = $this->runnerWith(['keyword_api' => $this->fakeKeywordTransport()]);
+
+        $res = $runner->requestRun((int) $market['id'], ['sources' => ['keyword_api']], $this->fixtureUserId, 'manual', false);
+        $this->runIds[] = (int) $res['id'];
+        $runner->execute((int) $res['id'], false);
+        $this->trackUsageRows();
+        $this->trackScoresFor((int) $market['id']);
+
+        $rows = $this->dbx->table('research_evidence')
+            ->where('market_id', (int) $market['id'])->where('run_id', (int) $res['id'])
+            ->get()->getResultArray();
+        $this->assertNotEmpty($rows, 'run captured evidence rows');
+
+        $volume = array_values(array_filter($rows, static fn ($r) => $r['metric_key'] === 'search_volume'));
+        $this->assertNotEmpty($volume);
+        $this->assertSame('observed', $volume[0]['result_state']);
+        $this->assertSame('keyword_api', $volume[0]['source_type']);
+
+        $usage = $this->dbx->table('growth_api_usage')->where('integration', 'keyword_api')
+            ->orderBy('id', 'desc')->limit(1)->get()->getRowArray();
+        $this->assertNotNull($usage, 'budget usage row exists');
+        $this->assertSame('success', $usage['status']);
+        $this->assertSame(100000, (int) $usage['actual_micros'], 'settled with actual cost, not estimate');
+
+        $run     = $this->dbx->table('research_runs')->where('id', (int) $res['id'])->get()->getRowArray();
+        $summary = json_decode((string) $run['source_summary'], true);
+        $srcEntry = array_values(array_filter($summary['sources'], static fn ($s) => ($s['source'] ?? '') === 'keyword_api'))[0];
+        $this->assertSame('captured', $srcEntry['reason']);
+        $this->assertGreaterThanOrEqual(1, $srcEntry['rows']);
+    }
+
+    public function testReexecuteConvergesNoDuplicateEvidence(): void
+    {
+        $this->setEnv('DATAFORSEO_LOGIN', 'test');
+        $this->setEnv('DATAFORSEO_PASSWORD', 'test');
+        $this->makeBudgets('keyword_api');
+        $market = $this->makeKeywordMarket();
+        $runner = $this->runnerWith(['keyword_api' => $this->fakeKeywordTransport()]);
+
+        $res = $runner->requestRun((int) $market['id'], ['sources' => ['keyword_api']], $this->fixtureUserId, 'manual', false);
+        $this->runIds[] = (int) $res['id'];
+        $runner->execute((int) $res['id'], false);
+        $runner->execute((int) $res['id'], false); // replay same run — worker retry scenario
+        $this->trackUsageRows();
+        $this->trackScoresFor((int) $market['id']);
+
+        $count = $this->dbx->table('research_evidence')->where('market_id', (int) $market['id'])->countAllResults();
+        $this->assertLessThanOrEqual(2, $count, 'one volume row + one cpc row — no duplicates on replay');
+        $this->assertGreaterThanOrEqual(1, $count, 'evidence exists');
+    }
+
+    public function testUnconfiguredSourceReportsHonestPartial(): void
+    {
+        $this->clearEnv('DATAFORSEO_LOGIN');
+        $this->clearEnv('DATAFORSEO_PASSWORD');
+        $market = $this->makeKeywordMarket();
+        $runner = $this->runnerWith([]);
+
+        $res = $runner->requestRun((int) $market['id'], ['sources' => ['keyword_api']], $this->fixtureUserId, 'manual', false);
+        $this->runIds[] = (int) $res['id'];
+        $runner->execute((int) $res['id'], false);
+        $this->trackScoresFor((int) $market['id']);
+
+        $usageCount = $this->dbx->table('growth_api_usage')->where('integration', 'keyword_api')->countAllResults();
+        $this->assertSame(0, $usageCount, 'unconfigured source never reserves budget');
+
+        $evidenceCount = $this->dbx->table('research_evidence')->where('market_id', (int) $market['id'])->countAllResults();
+        $this->assertSame(0, $evidenceCount, 'unconfigured source writes no evidence');
+
+        $run     = $this->dbx->table('research_runs')->where('id', (int) $res['id'])->get()->getRowArray();
+        $summary = json_decode((string) $run['source_summary'], true);
+        $entry   = array_values(array_filter($summary['sources'], static fn ($s) => ($s['source'] ?? '') === 'keyword_api'))[0];
+        $this->assertSame('unconfigured', $entry['reason'], 'honest about why data is missing');
+    }
+
+    public function testBudgetDeniedSkipsAdapterCalls(): void
+    {
+        $this->setEnv('DATAFORSEO_LOGIN', 'test');
+        $this->setEnv('DATAFORSEO_PASSWORD', 'test');
+        $this->makeBudgets('keyword_api', 1); // 1 micro — reserve of 100k must fail
+        $market = $this->makeKeywordMarket();
+
+        $called = false;
+        $fake   = function () use (&$called) {
+            $called = true;
+            return ['code' => 200, 'body' => '{}'];
+        };
+        $runner = $this->runnerWith(['keyword_api' => $fake]);
+
+        $res = $runner->requestRun((int) $market['id'], ['sources' => ['keyword_api']], $this->fixtureUserId, 'manual', false);
+        $this->runIds[] = (int) $res['id'];
+        $runner->execute((int) $res['id'], false);
+        $this->trackScoresFor((int) $market['id']);
+
+        $this->assertFalse($called, 'no API call when budget denied');
+        $run     = $this->dbx->table('research_runs')->where('id', (int) $res['id'])->get()->getRowArray();
+        $summary = json_decode((string) $run['source_summary'], true);
+        $entry   = array_values(array_filter($summary['sources'], static fn ($s) => ($s['source'] ?? '') === 'keyword_api'))[0];
+        $this->assertFalse($entry['allowed']);
+        $this->assertSame('budget_denied', $entry['reason']);
+    }
+
+    public function testDryRunNeverCallsAdaptersNorReserves(): void
+    {
+        $this->setEnv('DATAFORSEO_LOGIN', 'test');
+        $this->setEnv('DATAFORSEO_PASSWORD', 'test');
+        $this->makeBudgets('keyword_api');
+        $market = $this->makeKeywordMarket();
+
+        $called = false;
+        $fake   = function () use (&$called) {
+            $called = true;
+            return ['code' => 200, 'body' => '{}'];
+        };
+        $runner = $this->runnerWith(['keyword_api' => $fake]);
+
+        $res = $runner->requestRun((int) $market['id'], ['sources' => ['keyword_api']], $this->fixtureUserId, 'manual', false);
+        $runner->execute((int) $res['id'], true); // dry
+        $this->dbx->table('research_runs')->where('id', (int) $res['id'])->delete();
+
+        $this->assertFalse($called, 'dry run never calls adapters');
+        $usageCount = $this->dbx->table('growth_api_usage')->where('integration', 'keyword_api')->countAllResults();
+        $this->assertSame(0, $usageCount, 'dry run never reserves budget');
+    }
 }
+
