@@ -6,16 +6,7 @@ $csrfField = csrf_field();
 ?>
 <?= view('funnel/layout', [
     'title' => esc($tpl['name']) . ' Template | KF Digitals',
-    'body' => <<<HTML
-<nav class="fixed top-0 left-0 right-0 z-50 bg-surface-900/95 backdrop-blur-xl border-b border-white/10">
-  <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-    <a href="/" class="flex items-center gap-2 text-xl font-bold">
-      <div class="w-9 h-9 rounded-lg gradient-accent flex items-center justify-center"><i class="fas fa-code text-sm"></i></div>
-      KF Digitals
-    </a>
-    <a href="/templates" class="text-sm text-gray-400 hover:text-white"><i class="fas fa-arrow-left mr-1"></i> All Templates</a>
-  </div>
-</nav>
+    'body' => view('funnel/_nav', ['active' => 'templates']) . <<<HTML
 
 <section class="pt-24 pb-8 max-w-7xl mx-auto px-4">
   <div class="flex flex-wrap items-end justify-between gap-4 mb-6">

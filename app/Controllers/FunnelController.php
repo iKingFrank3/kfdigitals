@@ -54,6 +54,24 @@ class FunnelController extends BaseController
         ]);
     }
 
+    /** /growth — research-backed growth program explainer. */
+    public function growth()
+    {
+        return $this->view('funnel/growth');
+    }
+
+    /** /services — full service catalog, quote-based where applicable. */
+    public function services()
+    {
+        return $this->view('funnel/services');
+    }
+
+    /** /website-builder — self-service funnel explainer. */
+    public function websiteBuilder()
+    {
+        return $this->view('funnel/website_builder');
+    }
+
 
     /** /templates — gallery built from the templates table. */
     public function gallery()

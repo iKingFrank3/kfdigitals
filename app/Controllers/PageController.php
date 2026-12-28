@@ -39,6 +39,9 @@ class PageController extends BaseController
      */
     public const MARKETING_PATHS = [
         '/',
+        '/growth',
+        '/services',
+        '/website-builder',
         '/templates',
         '/custom',
         '/help',

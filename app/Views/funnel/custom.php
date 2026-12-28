@@ -1,19 +1,11 @@
 <?php
 /** /custom — "Request a custom design" brief + optional payment.
- *  Vars: $csrfToken,$csrfHash,$landPrice,$fullPrice,$landDep,$fullDep,$industries */
+ *  Vars: $csrfToken,$csrfHash,$landPrice,$fullPrice,$landDep,$fullDep,$industries,$prefillDetails */
+$pre = esc($prefillDetails ?? '');
 ?>
 <?= view('funnel/layout', [
     'title' => 'Custom Website Design | KF Digitals',
-    'body' => <<<HTML
-<nav class="fixed top-0 left-0 right-0 z-50 bg-surface-900/95 backdrop-blur-xl border-b border-white/10">
-  <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-    <a href="/" class="flex items-center gap-2 text-xl font-bold">
-      <div class="w-9 h-9 rounded-lg gradient-accent flex items-center justify-center"><i class="fas fa-code text-sm"></i></div>
-      KF Digitals
-    </a>
-    <a href="/templates" class="text-sm text-gray-400 hover:text-white"><i class="fas fa-arrow-left mr-1"></i> Templates</a>
-  </div>
-</nav>
+    'body' => view('funnel/_nav', ['active' => '']) . <<<HTML
 
 <section class="pt-28 pb-16 px-4">
   <div class="max-w-3xl mx-auto">
@@ -48,7 +40,7 @@ HTML
           </div>
         </div>
         <div><label class="block text-xs font-semibold text-gray-400 mb-1.5">What should your site say &amp; feel like?</label>
-          <textarea name="details" rows="4" maxlength="4000" placeholder="Services, pages you need, style (modern / luxury / friendly…), colors, must-haves"></textarea></div>
+          <textarea name="details" rows="4" maxlength="4000" placeholder="Services, pages you need, style (modern / luxury / friendly…), colors, must-haves">{$pre}</textarea></div>
         <div><label class="block text-xs font-semibold text-gray-400 mb-1.5">Reference sites <span class="text-gray-600">(optional — links you like)</span></label>
           <input name="links" maxlength="1000" placeholder="https://example.com, https://another.com"></div>
 

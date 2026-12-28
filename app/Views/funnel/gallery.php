@@ -19,16 +19,7 @@ foreach ($industries as $slug => $name) {
 ?>
 <?= view('funnel/layout', [
     'title' => 'Website Templates | KF Digitals',
-    'body' => <<<HTML
-<nav class="fixed top-0 left-0 right-0 z-50 bg-surface-900/95 backdrop-blur-xl border-b border-white/10">
-  <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-    <a href="/" class="flex items-center gap-2 text-xl font-bold">
-      <div class="w-9 h-9 rounded-lg gradient-accent flex items-center justify-center"><i class="fas fa-code text-sm"></i></div>
-      KF Digitals
-    </a>
-    <a href="/login" class="text-sm text-brand-400 hover:text-brand-300 font-medium">Sign In</a>
-  </div>
-</nav>
+    'body' => view('funnel/_nav', ['active' => 'templates']) . <<<HTML
 
 <section class="gradient-hero relative pt-32 pb-16 text-center px-4">
   <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-500/20 text-brand-300 mb-4">Live Website Templates</span>

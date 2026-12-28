@@ -136,6 +136,9 @@ $routes->get('health',                         'HealthController::index');
 // ================================================================== main ===
 // Public static pages
 $routes->get('/',                            'FunnelController::home');
+$routes->get('growth',                       'FunnelController::growth');
+$routes->get('services',                     'FunnelController::services');
+$routes->get('website-builder',              'FunnelController::websiteBuilder');
 // Legal — versioned compliance documents (DB-backed, acceptance-linked).
 $routes->get('terms',                        '\App\Compliance\Controllers\LegalController::page/terms');
 $routes->get('privacy',                      '\App\Compliance\Controllers\LegalController::page/privacy');

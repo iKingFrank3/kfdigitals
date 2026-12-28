@@ -29,10 +29,10 @@ final class VaAcademyTest extends CIUnitTestCase
 {
     // --------------------------------------------------------- modules -----
 
-    public function testTenModulesWithContent(): void
+    public function testModulesWithContent(): void
     {
         $mods = Modules::all();
-        $this->assertCount(10, $mods);
+        $this->assertCount(12, $mods);
         $keys = array_column($mods, 'key');
         $this->assertSame($keys, array_unique($keys));
         foreach ($mods as $m) {

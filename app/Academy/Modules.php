@@ -1225,6 +1225,142 @@ MD,
                     ],
                 ],
             ],
+
+            // ----------------------------------- GROWTH OPERATIONS --
+            [
+                'key'   => 'growth-operations',
+                'title' => 'Growth operations: research → market → leads → revenue',
+                'ref'   => 'Growth · Staff',
+                'lessons' => [
+                    [
+                        'key'   => 'growth.pipeline',
+                        'title' => 'The pipeline and what "truthful" means here',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+**Pipeline order:** Research → Approved Markets → Assets → Leads & Provider Matching → Sales → Production → Growth SEO → Orders. Nav matches this order left-to-right.
+
+**Hard rules that protect the business:**
+- A market is only `approved` after real evidence — search volume, competition, supplier capacity. Never approve on a hunch, and never mark a failed research run as zero demand: `unknown` is a real answer.
+- One asset per approved market. Assets are neutral until staff publish them — a `draft` asset must never be served to the public.
+- "Truthful" is literal: no invented demand numbers, no fake reviews, no ranking promises. If evidence is thin, the audit says so.
+MD,
+                    ],
+                    [
+                        'key'   => 'growth.research',
+                        'title' => 'Research and market validation',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+**Research workflow** (`/staff/growth/markets`):
+1. Register a candidate market — it lands as `discovered` and enters the research queue.
+2. Run data adapters (keyword volume, local listings). Adapters can fail or return partial data — record the run honestly; a partial run keeps the market `discovered`.
+3. Opportunity scoring combines demand vs. supplier capacity with versioned weights. The score explains itself — read the rationale, not just the number.
+4. `approve` only when evidence supports it; `reject` with a reason otherwise. Rejected markets are not deleted — the record is the audit trail.
+
+**Monetization recommendations** on the Expansion screen are proposals only — the system can never change prices itself. You review, accept, or reject; `applied` means a human did the change.
+MD,
+                    ],
+                    [
+                        'key'   => 'growth.leads',
+                        'title' => 'Consumer leads, consent, and matching',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+**Consent is the gate.** Every lead carries a consent scope (`matching_provider` or `named_provider`). Never disclose contact details to a provider outside that scope, and never "hint" at a lead to recruit a provider.
+
+- Leads with no eligible provider stay `pending` — they expire per policy. Do not force-match.
+- Qualified leads sell **exclusively, once**. A disclosed (paid) lead can never be resold — the system enforces this; do not try to work around it.
+- Consent withdrawal or privacy request: stop disclosure, route to the compliance queue, honor suppression.
+- Branded (leased) assets route leads only to the named lessee — those leads never enter the general pool.
+MD,
+                    ],
+                    [
+                        'key'   => 'growth.leasing',
+                        'title' => 'Leasing, redirects, and copy sales',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+**Leases** are staff-quoted, fixed-term (3/6/12 months), prepaid, no silent renewal. They activate only when the paid event AND the term start both hold; they expire at the exclusive end **at request time** — a dead cron never extends them.
+
+**Overlay mode** keeps the asset on its KF host with the lessee's branding; **redirect mode** issues a verified 302 to the provider's own domain only. Verify every redirect destination before enabling — an unverified or changed destination falls back to neutral serving.
+
+**Site copies** are independent drafts for the buyer — they carry no leads, no analytics, no tracking, and never the lease or host.
+MD,
+                    ],
+                    [
+                        'key'   => 'growth.seo',
+                        'title' => 'Ethical SEO ops',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+**Approval is the control.** Recommendations (SEO or CRO) are proposed by audits, reviewed by staff, and applied with compare-and-swap — every published change keeps a rollback point. Stale drafts block publish until re-approved.
+
+**Never:** fake reviews, Google Business Profile manipulation, keyword stuffing, doorway pages, or edits that bypass approval. Managed-SEO subscriptions entitle the same governed pipeline — more automation never means less review.
+
+**Incomplete data is an answer.** GSC/rank/GA4 gaps show as `unknown` — never interpolate or double-count.
+MD,
+                    ],
+                    [
+                        'key'   => 'growth.disputes',
+                        'title' => 'Disputes, refunds, and handoff',
+                        'type'  => 'read',
+                        'body'  => <<<'MD'
+- Payment disputes and refunds land in the orders queue — reconcile before acting; never erase a paid right silently.
+- A cancelled managed-SEO subscription ends entitlement at term end; the hosted website itself is unaffected.
+- Paid work hands off to the production queue with the order id attached — production owns delivery, you own the audit trail.
+- When in doubt about money or consent, escalate — the cost of asking is lower than the cost of a silent mistake.
+MD,
+                    ],
+                ],
+                'quiz' => [
+                    [
+                        'q' => 'A keyword adapter fails mid-run for a candidate market. The correct state is…',
+                        'options' => [
+                            'Zero demand — reject the market',
+                            'Unknown/partial — the run is recorded honestly and the market stays discovered',
+                            'Approved anyway so work can continue',
+                            'Delete the market and retry',
+                        ],
+                        'correct' => 1,
+                    ],
+                    [
+                        'q' => 'A paid lead has been disclosed to Provider A. A second provider wants to buy it. Correct?',
+                        'options' => [
+                            'Sell it again at a discount',
+                            'Exclusive leads sell once — a disclosed lead can never be resold',
+                            'Share the name but not the phone',
+                            'Wait 30 days then resell',
+                        ],
+                        'correct' => 1,
+                    ],
+                    [
+                        'q' => 'A lease expires tonight but the reconcile cron crashes. What happens to the asset?',
+                        'options' => [
+                            'The lease keeps serving until cron recovers',
+                            'The site goes offline',
+                            'Requests evaluate the term bounds directly — the neutral site resumes exactly at term end',
+                            'The provider keeps the domain',
+                        ],
+                        'correct' => 2,
+                    ],
+                    [
+                        'q' => 'A monetization recommendation looks profitable. Who applies it?',
+                        'options' => [
+                            'The system applies it at the next sweep',
+                            'Only a human — recommendations are review-only and cannot self-apply',
+                            'Any VA with staff access',
+                            'It applies once three staff members view it',
+                        ],
+                        'correct' => 1,
+                    ],
+                    [
+                        'q' => 'Which SEO action is always prohibited?',
+                        'options' => [
+                            'Publishing an approved title change with a rollback point',
+                            'Adding fake reviews or keyword-stuffing a page',
+                            'Pausing a managed-SEO target when the subscription ends',
+                            'Recording an audit with incomplete rank data',
+                        ],
+                        'correct' => 1,
+                    ],
+                ],
+            ],
         ];
     }
 

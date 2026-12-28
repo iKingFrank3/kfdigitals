@@ -38,6 +38,11 @@ class CustomController extends BaseController
             'fullDep'    => PricingService::dollars(PricingService::customDeposit('full')),
             'industries' => $this->db->table('industries')
                 ->select('slug, name')->orderBy('name')->get()->getResultArray(),
+            'prefillDetails' => match ((string) $this->request->getGet('interest')) {
+                'growth' => 'Growth website request — tell us about your business, services, and the city you serve. We\'ll review local demand and come back with the evidence.',
+                'seo'    => 'Managed SEO request — tell us about your business and website so we can quote monthly SEO management.',
+                default  => '',
+            },
         ]));
     }
 
