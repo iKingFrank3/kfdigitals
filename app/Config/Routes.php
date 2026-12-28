@@ -204,6 +204,15 @@ $routes->group('account', static function (RouteCollection $routes) {
     $routes->get('leads',                    'Account\LeadsController::index');
     $routes->post('leads/status',            'Account\LeadsController::setStatus');
     $routes->post('leads/notes',             'Account\LeadsController::saveNote');
+
+    // Provider marketplace (growth.providers flag-gated inside controller)
+    $routes->get('provider',                 'Account\ProviderController::index');
+    $routes->post('provider/onboard',        'Account\ProviderController::onboard');
+    $routes->post('provider/profile',        'Account\ProviderController::saveProfile');
+    $routes->post('provider/coverage',       'Account\ProviderController::saveCoverage');
+    $routes->post('provider/coverage/confirm', 'Account\ProviderController::confirmCapacity');
+    $routes->post('provider/credentials',    'Account\ProviderController::submitCredential');
+    $routes->get('provider/marketplace',     'Account\ProviderController::marketplace');
     $routes->get('support',                  'Account\SupportController::index');
     $routes->post('support/create',          'Account\SupportController::store');
     $routes->get('bookings',                 'Account\BookingsController::index');
@@ -328,6 +337,15 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/assets/(:num)/rollback',       'Staff\GrowthAssetsController::rollback/$1', ['filter' => 'staff:cap,assets.publish']);
     $routes->post('growth/assets/(:num)/host',           'Staff\GrowthAssetsController::assignHost/$1', ['filter' => 'staff:cap,assets.edit']);
     $routes->post('growth/assets/(:num)/host/release',   'Staff\GrowthAssetsController::releaseHost/$1', ['filter' => 'staff:cap,assets.publish']);
+
+    // ---- Growth provider supply (verification queue, directory) ----
+    $routes->get('growth/providers',                          'Staff\GrowthProvidersController::index', ['filter' => 'staff:cap,providers.view']);
+    $routes->get('growth/providers/(:num)',                   'Staff\GrowthProvidersController::show/$1', ['filter' => 'staff:cap,providers.view']);
+    $routes->post('growth/providers/(:num)/verify',           'Staff\GrowthProvidersController::verify/$1', ['filter' => 'staff:cap,providers.verify']);
+    $routes->post('growth/providers/(:num)/status',           'Staff\GrowthProvidersController::setStatus/$1', ['filter' => 'staff:cap,providers.verify']);
+    $routes->post('growth/providers/coverage/(:num)/review',  'Staff\GrowthProvidersController::reviewCoverage/$1', ['filter' => 'staff:cap,providers.verify']);
+    $routes->post('growth/providers/credentials/(:num)/review', 'Staff\GrowthProvidersController::reviewCredential/$1', ['filter' => 'staff:cap,providers.verify']);
+    $routes->post('growth/providers/(:num)/link-business',    'Staff\GrowthProvidersController::linkBusiness/$1', ['filter' => 'staff:cap,providers.verify']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

@@ -38,6 +38,10 @@ if ($site) {
     $toolNav[] = ['key' => 'chat',      'href' => '/account/chat',      'icon' => 'fa-comments',       'label' => 'Chat',      'on' => !empty($features['chat'])];
     $toolNav[] = ['key' => 'analytics', 'href' => '/account/analytics', 'icon' => 'fa-chart-line',     'label' => 'Analytics', 'on' => true];
 }
+// Provider marketplace entry — flag-gated; a plain customer never sees it.
+if (\App\Services\GrowthFlags::enabled('growth.providers')) {
+    $toolNav[] = ['key' => 'provider', 'href' => '/account/provider', 'icon' => 'fa-truck-fast', 'label' => 'Provider', 'on' => true];
+}
 $bottomNav = [
     ['key' => 'plan',     'href' => '/account/plan',     'icon' => 'fa-credit-card', 'label' => 'Plan & Billing'],
     ['key' => 'settings', 'href' => '/account/settings', 'icon' => 'fa-cog',         'label' => 'Settings'],
