@@ -123,6 +123,15 @@ class MarketSiteController extends BaseController
             return $this->response->setStatusCode(500)->setBody($this->errorPage());
         }
 
+        // Consumer intake form — live pages only, never previews, and only
+        // when consumer-lead capture is flag-enabled for this deployment.
+        if ($mode === 'live' && GrowthFlags::enabled('growth.consumer_leads')) {
+            $form = $this->intakeForm($asset);
+            if ($form !== '' && preg_match('/<\/body>/i', $body)) {
+                $body = preg_replace('/<\/body>/i', $form . '</body>', $body, 1);
+            }
+        }
+
         // Truthful operator disclosure — the asset is KF-operated, never a
         // fake local business. Small footer line, no fake badges.
         $disclosure = '<div style="text-align:center;padding:14px 16px;font:12px/1.4 Inter,system-ui,sans-serif;color:#64748b;border-top:1px solid #e2e8f0;">Operated by KF Digitals — a market availability service. Not itself a provider of the services described.</div>';
@@ -229,6 +238,79 @@ class MarketSiteController extends BaseController
     }
 
     // ---------------------------------------------------------- helpers --
+
+    /**
+     * Server-rendered consumer intake form (P5). Inline-styled so it is
+     * independent of theme CSS. Copy is honest: KF is a referral marketplace,
+     * does not perform the service, and promises no availability. The
+     * 'website' field is the honeypot — invisible to humans.
+     */
+    private function intakeForm(array $asset): string
+    {
+        $db     = \Config\Database::connect();
+        $market = $db->table('markets')->where('id', (int) $asset['market_id'])->get()->getRowArray();
+        if (! $market) {
+            return '';
+        }
+        $serviceName = htmlspecialchars((string) ($market['service_name'] ?? 'this service'), ENT_QUOTES, 'UTF-8');
+        $serviceKey  = htmlspecialchars((string) ($market['service_key'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $cityName    = htmlspecialchars((string) ($market['city'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $stateCode   = htmlspecialchars((string) ($market['state_code'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $e           = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+
+        $in  = 'width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;box-sizing:border-box;';
+        $lbl = 'display:block;font-size:13px;font-weight:600;color:#334155;margin:0 0 4px;';
+
+        return '<section id="ml-intake" style="max-width:640px;margin:32px auto;padding:0 16px;font-family:Inter,system-ui,sans-serif;">'
+            . '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 24px;box-shadow:0 1px 3px rgba(15,23,42,.06);">'
+            . '<h2 style="margin:0 0 6px;font-size:1.25rem;color:#0f172a;">Request ' . $serviceName . '</h2>'
+            . '<p style="margin:0 0 18px;font-size:13px;color:#64748b;line-height:1.5;">KF Digitals matches your request with a locally available, verified provider. '
+            . 'KF Digitals does not itself perform this service and cannot guarantee availability — if no verified provider is available yet, '
+            . 'you can choose to join the waitlist and we will only contact you about your request.</p>'
+            . '<form id="mlForm" novalidate>'
+            . '<input type="hidden" name="service_key" value="' . $serviceKey . '">'
+            . '<input type="hidden" name="landing_path" value="' . $e('/' . ltrim((string) ($_SERVER['REQUEST_URI'] ?? '/'), '/')) . '">'
+            // Honeypot — invisible to humans, irresistible to bots.
+            . '<div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>'
+            . '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">'
+            . '<div><label style="' . $lbl . '" for="mlCity">City *</label><input style="' . $in . '" id="mlCity" name="city" required maxlength="120" value="' . $cityName . '"></div>'
+            . '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+            . '<div><label style="' . $lbl . '" for="mlState">State *</label><input style="' . $in . '" id="mlState" name="state_code" required maxlength="2" value="' . $stateCode . '"></div>'
+            . '<div><label style="' . $lbl . '" for="mlZip">ZIP *</label><input style="' . $in . '" id="mlZip" name="postal_code" required maxlength="12" inputmode="numeric"></div>'
+            . '</div></div>'
+            . '<div style="margin-bottom:12px;"><label style="' . $lbl . '" for="mlUrgency">When do you need this?</label>'
+            . '<select style="' . $in . '" id="mlUrgency" name="urgency">'
+            . '<option value="asap">As soon as possible</option><option value="week">Within a week</option>'
+            . '<option value="month">Within a month</option><option value="flexible" selected>Flexible</option>'
+            . '</select></div>'
+            . '<div style="margin-bottom:12px;"><label style="' . $lbl . '" for="mlScope">What do you need done? (public summary)</label>'
+            . '<input style="' . $in . '" id="mlScope" name="public_scope" maxlength="255" placeholder="e.g. Weekly residential cleaning for a 2,000 sq ft home"></div>'
+            . '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">'
+            . '<div><label style="' . $lbl . '" for="mlName">Your name *</label><input style="' . $in . '" id="mlName" name="name" required maxlength="190" autocomplete="name"></div>'
+            . '<div><label style="' . $lbl . '" for="mlPhone">Phone *</label><input style="' . $in . '" id="mlPhone" name="phone" required maxlength="40" autocomplete="tel" inputmode="tel"></div>'
+            . '</div>'
+            . '<div style="margin-bottom:12px;"><label style="' . $lbl . '" for="mlEmail">Email *</label><input style="' . $in . '" id="mlEmail" type="email" name="email" required maxlength="190" autocomplete="email"></div>'
+            . '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#475569;line-height:1.5;margin:14px 0;cursor:pointer;">'
+            . '<input type="checkbox" name="consent" value="1" required style="margin-top:3px;">'
+            . '<span>I agree to be contacted by a matched service provider about my request. I understand KF Digitals operates a referral marketplace and does not itself perform the service. *</span>'
+            . '</label>'
+            . '<button type="submit" id="mlSubmit" style="width:100%;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;">Request a match</button>'
+            . '<p id="mlMsg" role="status" style="display:none;margin:12px 0 0;font-size:13px;line-height:1.5;"></p>'
+            . '</form></div></section>'
+            . '<script>(function(){var f=document.getElementById("mlForm");if(!f)return;'
+            . 'f.addEventListener("submit",function(ev){ev.preventDefault();'
+            . 'var msg=document.getElementById("mlMsg"),btn=document.getElementById("mlSubmit");'
+            . 'btn.disabled=true;btn.textContent="Sending…";'
+            . 'fetch("/lead-intake",{method:"POST",body:new FormData(f),headers:{"X-Requested-With":"XMLHttpRequest"}})'
+            . '.then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})'
+            . '.then(function(x){msg.style.display="block";'
+            . 'if(x.d&&x.d.success){msg.style.color="#15803d";msg.textContent=x.d.message+(x.d.waitlist?" You are on the waitlist — we will only contact you about your request.":"");'
+            . 'if(x.d.withdraw){msg.innerHTML+=" <a href=\\""+x.d.withdraw+"\\" style=\\"color:#2563eb;font-size:12px;\\">withdraw this request</a>";}'
+            . 'f.reset();}else{msg.style.color="#b91c1c";msg.textContent=(x.d&&x.d.message)||"Something went wrong — please try again.";}'
+            . 'btn.disabled=false;btn.textContent="Request a match";})'
+            . '.catch(function(){msg.style.display="block";msg.style.color="#b91c1c";msg.textContent="Network error — please try again.";btn.disabled=false;btn.textContent="Request a match";});'
+            . '});})();</script>';
+    }
 
     /** Canonical origin built from the REGISTERED label + configured root
      *  domain — never from Host/X-Forwarded-* request data. */

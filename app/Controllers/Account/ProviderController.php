@@ -200,11 +200,28 @@ class ProviderController extends AccountBase
                 $this->accountView('provider/onboard', ['profile' => null], 'provider', 'Become a provider | KF Digitals')
             );
         }
-        // Phase 5 wires real anonymous previews; until then the empty state
-        // is the honest state — never simulated lead numbers in live UI.
+        // Anonymous previews per eligible coverage market — never any
+        // contact data; row shape is fixed by previewsForProvider.
+        $leads = [];
+        if (GrowthFlags::enabled('growth.consumer_leads')) {
+            $svc = new \App\Services\Growth\ConsumerLeadService($this->db);
+            foreach ($this->registry()->coverageRows((int) $profile['id']) as $cov) {
+                if (($cov['status'] ?? '') !== 'approved') {
+                    continue;
+                }
+                foreach ($svc->previewsForProvider((int) $profile['id'], (int) $cov['market_id']) as $r) {
+                    $r['market_label'] = trim(
+                        (string) ($cov['service_name'] ?? '') . ' — ' . (string) ($cov['geo_name'] ?? ''),
+                        ' —'
+                    );
+                    $leads[] = $r;
+                }
+            }
+        }
+        usort($leads, static fn ($a, $b) => strcmp((string) $b['created_at'], (string) $a['created_at']));
         return $this->response->setBody($this->accountView('provider/marketplace', [
             'profile' => $profile,
-            'leads'   => [],
+            'leads'   => $leads,
         ], 'provider', 'Lead marketplace | KF Digitals'));
     }
 

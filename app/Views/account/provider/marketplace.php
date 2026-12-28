@@ -27,7 +27,31 @@
     <?php else: ?>
         <div class="space-y-3">
             <?php foreach ($leads as $lead): ?>
-                <!-- P5: anonymous preview cards render here -->
+                <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+                    <div class="flex items-start justify-between gap-4 flex-wrap">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-semibold text-gray-900"><?= esc($lead['service_key']) ?></span>
+                                <span class="text-xs text-gray-500"><?= esc($lead['market_label'] ?? '') ?></span>
+                            </div>
+                            <div class="text-sm text-gray-600 mt-1">
+                                <?= esc($lead['city'] . ', ' . $lead['state_code']) ?>
+                                &middot; <span class="capitalize"><?= esc($lead['urgency']) ?></span>
+                                &middot; <?= esc(substr((string) $lead['created_at'], 0, 10)) ?>
+                            </div>
+                            <?php if ((string) ($lead['public_scope'] ?? '') !== ''): ?>
+                                <p class="text-sm text-gray-700 mt-2"><?= esc($lead['public_scope']) ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <span class="inline-flex px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-100 text-emerald-800 shrink-0">
+                            <?= esc($lead['status']) ?>
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-3">
+                        Anonymous preview — contact details are never shown before an exclusive assignment.
+                        Lead purchasing is not open yet; these previews show real demand in your coverage.
+                    </p>
+                </div>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>

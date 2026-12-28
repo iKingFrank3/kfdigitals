@@ -41,6 +41,13 @@ if ($can('assets.view')) {
 if ($can('workitems.view')) {
     $nav[] = ['growth-work', '/staff/growth/work', 'fa-list-check', 'Work queue'];
 }
+if ($can('providers.view')) {
+    $nav[] = ['growth-providers', '/staff/growth/providers', 'fa-id-card', 'Providers'];
+}
+if ($can('consumer_leads.view')) {
+    $nav[] = ['growth-leads', '/staff/growth/leads', 'fa-address-book', 'Consumer leads'];
+    $nav[] = ['growth-demand', '/staff/growth/demand', 'fa-chart-line', 'Demand'];
+}
 if ($can('production.view_assigned')) {
     $nav[] = ['production', '/staff/production', 'fa-screwdriver-wrench', 'Production'];
 }

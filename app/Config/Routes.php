@@ -35,6 +35,9 @@ if ($isCustomerSubdomain) {
     $routes->match(['GET', 'POST'], 'api/shop',            'SalesApi::shop');
     $routes->get( 'api/booking/slots',                   'BookingApi::slots');
     $routes->post('api/booking',                         'BookingApi::book');
+    // Consumer demand intake on market-asset hosts — the controller itself
+    // resolves the asset from the host claim and 404s everywhere else.
+    $routes->post('lead-intake',                         'MarketLeadController::intake');
     // host_claims decides what a first label means: market-asset labels
     // render the KF asset host; customer/unknown labels delegate verbatim
     // to the legacy subdomain site path inside the dispatcher.
@@ -110,6 +113,10 @@ $routes->post('my-site/logout',              'ClientPortalController::logout');
 // signed URL with body "List-Unsubscribe=One-Click"; the signature
 // stays in the query string, so the handler is method-agnostic.
 $routes->match(['get', 'post'], 'unsubscribe', 'FunnelController::unsubscribe');
+
+// Consumer lead withdrawal — root domain only; survives asset lifecycle.
+$routes->get( 'market-leads/withdraw/(:segment)/(:segment)', 'MarketLeadController::withdrawConfirm/$1/$2');
+$routes->post('market-leads/withdraw/(:segment)/(:segment)', 'MarketLeadController::withdrawExecute/$1/$2');
 // Sanitized shareable market reports — HMAC-signed, expiring, read-only, noindex.
 $routes->get('share/market/(:segment)', 'ShareController::market/$1');
 // Single-use set-password link from the post-payment welcome email
@@ -346,6 +353,14 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/providers/coverage/(:num)/review',  'Staff\GrowthProvidersController::reviewCoverage/$1', ['filter' => 'staff:cap,providers.verify']);
     $routes->post('growth/providers/credentials/(:num)/review', 'Staff\GrowthProvidersController::reviewCredential/$1', ['filter' => 'staff:cap,providers.verify']);
     $routes->post('growth/providers/(:num)/link-business',    'Staff\GrowthProvidersController::linkBusiness/$1', ['filter' => 'staff:cap,providers.verify']);
+
+    // ---- Growth consumer leads (scoped inbox, audited reveals, demand) ----
+    $routes->get('growth/leads',            'Staff\GrowthLeadsController::index',  ['filter' => 'staff:cap,consumer_leads.view']);
+    $routes->get('growth/demand',           'Staff\GrowthLeadsController::demand', ['filter' => 'staff:cap,consumer_leads.view']);
+    $routes->get('growth/leads/(:num)',     'Staff\GrowthLeadsController::show/$1', ['filter' => 'staff:cap,consumer_leads.view']);
+    $routes->post('growth/leads/(:num)/qualify',    'Staff\GrowthLeadsController::qualify/$1', ['filter' => 'staff:cap,consumer_leads.qualify']);
+    $routes->post('growth/leads/(:num)/invalidate', 'Staff\GrowthLeadsController::invalidate/$1', ['filter' => 'staff:cap,consumer_leads.qualify']);
+    $routes->post('growth/leads/(:num)/reveal',     'Staff\GrowthLeadsController::reveal/$1', ['filter' => 'staff:cap,consumer_leads.qualify']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');
