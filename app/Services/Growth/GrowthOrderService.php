@@ -107,17 +107,26 @@ class GrowthOrderService
         $snapshot = json_decode((string) $offer['snapshot'], true) ?: [];
         $label    = (string) ($snapshot['facts']['label'] ?? ucfirst(str_replace('_', ' ', (string) $offer['purpose'])));
         $base     = rtrim((string) env('app.baseURL'), '/');
+        $isSubscription = ($offer['purpose'] ?? '') === 'managed_seo';
+
+        $priceData = [
+            'currency'     => 'usd',
+            'unit_amount'  => (int) $order['expected_amount_cents'],
+            'product_data' => ['name' => 'KF Digitals — ' . $label],
+        ];
+        // managed_seo is a monthly subscription — the entitlement tracks
+        // Stripe's recurring state, and cancellation comes through
+        // customer.subscription.deleted (handled in processEvent).
+        if ($isSubscription) {
+            $priceData['recurring'] = ['interval' => 'month'];
+        }
 
         $params = [
-            'mode'           => 'payment',
+            'mode'           => $isSubscription ? 'subscription' : 'payment',
             'customer_email' => $buyerEmail !== '' ? $buyerEmail : null,
             'line_items'     => [[
                 'quantity'   => 1,
-                'price_data' => [
-                    'currency'     => 'usd',
-                    'unit_amount'  => (int) $order['expected_amount_cents'],
-                    'product_data' => ['name' => 'KF Digitals — ' . $label],
-                ],
+                'price_data' => $priceData,
             ]],
             'success_url'    => $base . '/growth/order/success?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url'     => $base . '/growth/order/cancelled',
@@ -125,13 +134,22 @@ class GrowthOrderService
                 'growth_order_id' => (string) $order['id'],
                 'growth_purpose'  => (string) $offer['purpose'],
             ],
-            'payment_intent_data' => [
+        ];
+        if ($isSubscription) {
+            $params['subscription_data'] = [
                 'metadata' => [
                     'growth_order_id' => (string) $order['id'],
                     'growth_purpose'  => (string) $offer['purpose'],
                 ],
-            ],
-        ];
+            ];
+        } else {
+            $params['payment_intent_data'] = [
+                'metadata' => [
+                    'growth_order_id' => (string) $order['id'],
+                    'growth_purpose'  => (string) $offer['purpose'],
+                ],
+            ];
+        }
 
         // Hosted checkout only in Phase 6 (owner decision) — embedded/link
         // modes are later, separately-flagged additions. StripeCheckout::params
@@ -176,6 +194,20 @@ class GrowthOrderService
         if ($pi !== '') {
             return $this->db->table('growth_orders')
                 ->where('stripe_payment_intent_id', $pi)
+                ->countAllResults() > 0;
+        }
+        // Subscription events (Phase 8 managed_seo): subscription objects
+        // carry the id directly; invoices carry it on `subscription`.
+        $type = (string) ($event->type ?? '');
+        $subId = '';
+        if (str_starts_with($type, 'customer.subscription.')) {
+            $subId = (string) ($obj->id ?? '');
+        } elseif (str_starts_with($type, 'invoice.')) {
+            $subId = (string) ($obj->subscription ?? '');
+        }
+        if ($subId !== '') {
+            return $this->db->table('growth_orders')
+                ->where('stripe_subscription_id', $subId)
                 ->countAllResults() > 0;
         }
         return false;
@@ -315,6 +347,12 @@ class GrowthOrderService
                 case 'charge.dispute.created':
                     [$orderId, $objectId] = $this->processDisputeDebit($event->data->object);
                     break;
+                case 'invoice.paid':
+                    [$orderId, $objectId] = $this->processSubscriptionRenewal($event->data->object);
+                    break;
+                case 'customer.subscription.deleted':
+                    [$orderId, $objectId] = $this->processSubscriptionEnd($event->data->object);
+                    break;
                 default:
                     // Known-growth but unhandled types are safe to drop: the
                     // authoritative state lives on the order and ledger.
@@ -381,7 +419,15 @@ class GrowthOrderService
                 'paid_at'                  => $this->now(),
                 'stripe_payment_intent_id' => (string) ($session->payment_intent ?? '') ?: null,
                 'stripe_customer_id'       => (string) ($session->customer ?? '') ?: null,
+                'stripe_subscription_id'   => (string) ($session->subscription ?? '') ?: null,
                 'updated_at'               => $this->now(),
+            ]);
+        } elseif (empty($order['stripe_subscription_id']) && ! empty($session->subscription)) {
+            // Replay path: backfill the subscription id when the first
+            // write predates the column.
+            $this->db->table('growth_orders')->where('id', $order['id'])->update([
+                'stripe_subscription_id' => (string) $session->subscription,
+                'updated_at'             => $this->now(),
             ]);
         }
 
@@ -556,16 +602,85 @@ class GrowthOrderService
             case 'site_copy':
                 (new SiteCopyService($this->db))->fulfillPaidOrder($order, $offer);
                 break;
+            case 'managed_seo':
+                (new ManagedSeoFulfillment($this->db))->fulfillPaidOrder($order, $offer);
+                break;
             default:
-                // managed_seo arrives in Phase 8 — checkout for it is not
-                // creatable yet, so reaching this branch means a replay
-                // anomaly. Park for staff review.
+                // Unknown purpose on a paid order — park for staff review
+                // rather than silently accepting money without fulfillment.
                 $this->db->table('growth_orders')->where('id', $order['id'])->update([
                     'status'        => 'review',
                     'review_reason' => 'fulfillment_not_implemented:' . $offer['purpose'],
                     'updated_at'    => $this->now(),
                 ]);
         }
+    }
+
+    /**
+     * invoice.paid on a growth subscription — a managed_seo renewal.
+     * Appends a ledger row for the recurring payment; the order's
+     * 'fulfilled' status already carries the entitlement. The first
+     * subscription invoice is also covered by checkout.session.completed —
+     * the ledger's unique (stripe_object_id, action) dedupes any overlap.
+     */
+    private function processSubscriptionRenewal(object $invoice): array
+    {
+        $subId = (string) ($invoice->subscription ?? '');
+        $order = $subId !== ''
+            ? $this->db->table('growth_orders')->where('stripe_subscription_id', $subId)->get()->getRowArray()
+            : null;
+        if (! $order) {
+            throw new \RuntimeException('growth order not found for subscription ' . ($subId !== '' ? $subId : '(missing)'));
+        }
+        if (! in_array($order['status'], ['paid', 'fulfilled'], true)) {
+            $this->flagReview((int) $order['id'], 'renewal_on_unpaid_order');
+            return [(int) $order['id'], (string) ($invoice->id ?? $subId)];
+        }
+        $amount = (int) ($invoice->amount_paid ?? 0);
+        if ($amount > 0) {
+            $this->appendLedger(
+                (int) $order['id'],
+                'payment',
+                'in_' . (string) ($invoice->id ?? $subId),
+                $amount,
+                'USD'
+            );
+        }
+        return [(int) $order['id'], (string) ($invoice->id ?? $subId)];
+    }
+
+    /**
+     * customer.subscription.deleted — managed_seo entitlement ends. Pauses
+     * the buyer's seo_target; the site, hosting, and the site's own
+     * subscription are deliberately untouched.
+     */
+    private function processSubscriptionEnd(object $subscription): array
+    {
+        $subId = (string) ($subscription->id ?? '');
+        $order = $subId !== ''
+            ? $this->db->table('growth_orders')->where('stripe_subscription_id', $subId)->get()->getRowArray()
+            : null;
+        if (! $order) {
+            throw new \RuntimeException('growth order not found for subscription ' . ($subId !== '' ? $subId : '(missing)'));
+        }
+        // Resolve the exact site this order entitled — never pause other
+        // sites the same buyer may own under different orders.
+        $offer   = $this->db->table('growth_offers')->where('id', (int) $order['offer_id'])->get()->getRowArray();
+        $siteId  = (int) ((json_decode((string) ($offer['snapshot'] ?? ''), true) ?: [])['facts']['site_id'] ?? 0);
+        if ($siteId > 0) {
+            (new SeoService($this->db))->pauseSiteTarget($siteId);
+        } else {
+            // Snapshot lacked site_id — fall back to buyer-owned targets.
+            $rows = $this->db->table('seo_targets')
+                ->join('user_templates ut', 'ut.id = seo_targets.site_id', 'left')
+                ->where('ut.user_id', (int) ($order['buyer_user_id'] ?? 0))
+                ->select('seo_targets.site_id')
+                ->get()->getResultArray();
+            foreach ($rows as $row) {
+                (new SeoService($this->db))->pauseSiteTarget((int) $row['site_id']);
+            }
+        }
+        return [(int) $order['id'], $subId];
     }
 
     /** Order + joined offer + ledger, for staff/provider detail views. */

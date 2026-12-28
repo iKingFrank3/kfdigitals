@@ -2,6 +2,7 @@
 
 namespace App\Services\Growth;
 
+use App\Services\GrowthFlags;
 use CodeIgniter\Database\BaseConnection;
 
 /**
@@ -254,6 +255,25 @@ class LeadPurchaseService
             'order_id'    => (int) $order['id'],
             'provider_id' => $providerId,
         ]);
+
+        // Funnel: a sold lead closes the measurement loop for the asset
+        // that captured it.
+        if (GrowthFlags::enabled('growth.cro') && ! empty($lead['asset_id'])) {
+            try {
+                $target = $this->db->table('seo_targets')->where('asset_id', (int) $lead['asset_id'])->get()->getRowArray();
+                if ($target) {
+                    (new FunnelService($this->db))->track(
+                        (int) $target['id'], 'purchased_lead',
+                        (string) ($lead['landing_path'] ?? '/'),
+                        ! empty($lead['source_lease_id']) ? 'overlay' : 'neutral',
+                        ! empty($lead['source_lease_id']) ? (int) $lead['source_lease_id'] : null,
+                        str_repeat('0', 64)
+                    );
+                }
+            } catch (\Throwable $e) {
+                log_message('warning', 'funnel purchased_lead track failed: ' . $e->getMessage());
+            }
+        }
     }
 
     /**

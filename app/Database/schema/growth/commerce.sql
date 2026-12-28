@@ -107,6 +107,7 @@ CREATE TABLE growth_orders (
   stripe_checkout_session_id VARCHAR(255) NULL UNIQUE,
   stripe_payment_intent_id VARCHAR(255) NULL UNIQUE,
   stripe_customer_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL UNIQUE,
   fulfilled_site_id INT NULL UNIQUE,
   paid_at DATETIME NULL,
   fulfilled_at DATETIME NULL,

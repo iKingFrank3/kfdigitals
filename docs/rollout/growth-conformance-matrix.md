@@ -19,8 +19,8 @@
 | C11 | Stripe idempotent webhooks keyed by event id; durable paid-before-fulfillment recovery incl. replay | 1/6 | ✅ typed growth dispatcher inside existing webhook; claim/retry/dead-letter + replay-tested |
 | C12 | Money integer cents/micros; immutable snapshots; append-only ledger | all | ✅ rule adopted |
 | C13 | Jobs/outbox: bounded lease, exp-backoff+jitter, dead-letter, no cron overlap, atomic budget reserve | 1–2 | ⬜ |
-| C14 | SEO versions immutable; CAS publish; rollback; experiments ≥28 days; no causal overclaiming | 8 | ⬜ |
-| C15 | No new automatic renewals except opted-in monthly SEO | 6/8 | ✅ leases have no renewal path at all — renewal = new staff quote (GrowthLeases.php); monthly-SEO opt-in flag lands P8 |
+| C14 | SEO versions immutable; CAS publish; rollback; experiments ≥28 days; no causal overclaiming | 8 | ✅ immutable seo_page_versions (UNIQUE target+revision, rollback = new revision never rewrite); CAS on base revision + live content hash; prohibited patches auto-rejected; experiments CHECK minimum_days>=28, inconclusive under impression floor, human-only decisions (GrowthSeoTest 16t green) |
+| C15 | No new automatic renewals except opted-in monthly SEO | 6/8 | ✅ leases have no renewal path at all — renewal = new staff quote (GrowthLeases.php); managed_seo is the only subscription-mode checkout (stripe_subscription_id + invoice.paid/subscription.deleted entitlement tracking); autopublish needs explicit recorded opt-in |
 | C16 | Pre-migration: snapshot + tested restore + staging dry-run + backward-compatible rollout | 1 | 🔨 rehearsal scheduled P1.6 |
 | C17 | Existing clients/billing/builder/auth never regress | all | ✅ baseline tests green guard |
 | C18 | No secrets in repo/docs/AI output; rotation of exposed creds | all | ⚠️ rotation checklist pending owner action |
@@ -36,7 +36,7 @@
 | O3 | Prioritized Muse Growth Work Queue in staff portal/CRM/assignments/audit/production workflows | 2+ | ⬜ schema S1.7 |
 | O4 | Complete high-ticket journey incl. hosted checkout, provisioning, production, editing, hosting, managed SEO | 6 | 🔨 quote→offer→hosted checkout→provisioning+production task implemented; live E2E + owner gate pending |
 | O5 | Exclusive leads; 3/6/12 rentals; verified 302 redirects; independent copy purchases; strict KF/customer separation | 6/7 | ✅ exclusive leads (P6); branded+redirect leases w/ request-time expiry, cross-tenant A/B leakage proven (GrowthLeasingTest 20t green); sanitized independent copy drafts; rented host labels refuse release. Deviations: redirect ownership proof = verified profile-domain match (no DNS/file check); provider copy-request button deferred (staff-issued only) |
-| O6 | Continuous SEO measurement + controlled improvements + no unsupported causal claims | 8 | ⬜ |
+| O6 | Continuous SEO measurement + controlled improvements + no unsupported causal claims | 8 | 🔨 targets on publish + managed sites; keyword targets from research market_keywords only; rank obs distinguish not_found/unknown/error; dimension-hash metric dedupe + finalized immutability; baseline audits w/ honest unknown states; propose→approve→CAS-apply→rollback pipeline (staff + customer approval for sites); ≥28d experiments w/ inconclusive floor + human decisions; staff /staff/growth/seo dashboard; growth:seo sweep. Remaining: verified external connections (GSC/GA4/rank/PageSpeed adapters return honest unconfigured today) + owner-authorized real target |
 | O7 | Monetization recommendations never auto-applied to contracts/prices | 8.5 | ⬜ schema S1.4 |
 | O8 | Public/staff/customer UI-UX redesign preserving existing accounts/subscriptions/editing/builder/legacy | 9 | ⬜ |
 | O9 | SSD-only test DB; 64-error root cause; fresh-install + upgrade validation; durable webhooks; flags on/off staging tests; hosted checkout first; accurate encryption terminology; prod compat checks; credential rotation; production protections preserved | 0–1 | 🔨 SSD ✅, root cause ✅, fresh-install defects found+fix queued, rest in P1 sequence |
@@ -49,7 +49,7 @@
 |---|---|---|---|
 | R1 | Operating budgets: company/market/asset scopes; categories research/AI/SEO/ads/labor/other; limits + threshold notifications + auto-pause of controllable automated spend + owner-authorized audited overrides; NEVER auto-initiate ads; NEVER auto-raise budgets | 1 schema, enforcement 2+ | 🔨 schema S1.6 committed to docs |
 | R2 | Work Queue foundation in Phase 2; Muse operational throughout; incremental type extension; visual redesign in P9 | 2+ | ⬜ |
-| R3 | CRO in Phase 8: full measurable funnel; evidence-backed recommendations (headlines/CTA/layout/mobile/form friction); same versioning/experiments/approvals/privacy/rollback as SEO | 8 | ⬜ schema S1.8/1.10 |
+| R3 | CRO in Phase 8: full measurable funnel; evidence-backed recommendations (headlines/CTA/layout/mobile/form friction); same versioning/experiments/approvals/privacy/rollback as SEO | 8 | 🔨 server-side funnel_events (visit/cta/form_start/form_submit/qualified/purchased) w/ daily-rotating HMAC session keys — no raw IP/UA stored; serving_mode stamped per row; seo_recommendations.kind='cro' reuses identical versioning/experiments/approvals/rollback pipeline; POST /funnel-event beacon limited to client-observable stages |
 | R4 | Expansion intelligence post-validated-success; comparable-market suggestions into research queue; never auto-publish/spend/activate | 8.5 | ⬜ schema S1.9 |
 | R5 | Originals preserved as versioned baseline; active contracts maintained; rollout docs supplement | 1 | ✅ v1 copies md5-verified + active versions amended |
 

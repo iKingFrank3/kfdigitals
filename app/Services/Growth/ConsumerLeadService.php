@@ -2,6 +2,7 @@
 
 namespace App\Services\Growth;
 
+use App\Services\GrowthFlags;
 use CodeIgniter\Database\BaseConnection;
 
 /**
@@ -397,7 +398,34 @@ class ConsumerLeadService
         if ($eligible === []) {
             $this->recordEvent($leadId, 'capacity_match', null, null, 'no_eligible_provider');
         }
+        $this->funnelStage($lead, 'qualified_lead');
         return ['ok' => true, 'error' => null];
+    }
+
+    /**
+     * First-party funnel stage for a lead transition. Resolves the asset's
+     * seo_target; serving mode comes from the lead's own lease context.
+     * Analytics never block a lead transition.
+     */
+    private function funnelStage(array $lead, string $stage): void
+    {
+        if (! GrowthFlags::enabled('growth.cro') || empty($lead['asset_id'])) {
+            return;
+        }
+        try {
+            $target = $this->db->table('seo_targets')->where('asset_id', (int) $lead['asset_id'])->get()->getRowArray();
+            if ($target) {
+                (new FunnelService($this->db))->track(
+                    (int) $target['id'], $stage,
+                    (string) ($lead['landing_path'] ?? '/'),
+                    ! empty($lead['source_lease_id']) ? 'overlay' : 'neutral',
+                    ! empty($lead['source_lease_id']) ? (int) $lead['source_lease_id'] : null,
+                    str_repeat('0', 64)
+                );
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'funnel ' . $stage . ' track failed: ' . $e->getMessage());
+        }
     }
 
     /** Staff invalidation with mandatory reason code. */

@@ -132,6 +132,26 @@ class MarketLeadController extends BaseController
         }
 
         $lead = $result['lead'];
+        // Funnel: a real submission lands server-side — same serving-mode
+        // attribution as the page visit.
+        if (! ($result['duplicate'] ?? false) && GrowthFlags::enabled('growth.cro')) {
+            try {
+                $target = $this->db->table('seo_targets')->where('asset_id', (int) $asset['id'])->get()->getRowArray();
+                if ($target) {
+                    (new \App\Services\Growth\FunnelService($this->db))->track(
+                        (int) $target['id'], 'form_submit', '/',
+                        $lease !== null ? 'overlay' : 'neutral',
+                        $lease ? (int) $lease['id'] : null,
+                        \App\Services\Growth\FunnelService::sessionKey(
+                            (string) $this->request->getIPAddress(),
+                            (string) $this->request->getUserAgent()
+                        )
+                    );
+                }
+            } catch (\Throwable $e) {
+                log_message('warning', 'funnel form_submit track failed: ' . $e->getMessage());
+            }
+        }
         // Withdrawal links are ABSOLUTE on the root domain — they must keep
         // working even after the asset is paused/retired or its host changes.
         $rootDomain = env('infra.rootDomain') ?: 'kfdigitals.com';

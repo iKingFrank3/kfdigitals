@@ -94,6 +94,7 @@ class MarketSiteController extends BaseController
             if ($redirectActive && $pagePath === '') {
                 $target = \App\Services\Growth\LeaseService::redirectTarget($lease);
                 if ($target !== null && in_array(strtoupper((string) $this->request->getMethod()), ['GET', 'HEAD'], true)) {
+                    $this->trackFunnel($asset, 'visit', '/', 'redirect', (int) $lease['id']);
                     return $this->response
                         ->setStatusCode(302)
                         ->setHeader('Location', $target)
@@ -112,6 +113,11 @@ class MarketSiteController extends BaseController
             log_message('error', 'Market asset ' . $asset['id'] . ' published with empty content');
             return $this->neutralFallback($asset);
         }
+
+        // First-party funnel: visits are tracked server-side with the
+        // serving mode the request actually got — never client pixels.
+        $mode = $lease !== null && $lease['mode'] === 'branded' ? 'overlay' : 'neutral';
+        $this->trackFunnel($asset, 'visit', '/' . $pagePath, $mode, $lease ? (int) $lease['id'] : null);
 
         return $this->renderAssetPage($asset, $label, $content, $pagePath, 'live', $lease);
     }
@@ -434,5 +440,68 @@ class MarketSiteController extends BaseController
     {
         $file = FCPATH . 'error/404.html';
         return is_file($file) ? file_get_contents($file) : '<h1>404</h1>';
+    }
+
+    // ------------------------------------------------- funnel tracking --
+
+    /**
+     * Server-side funnel write. Failures are swallowed — analytics must
+     * never break a real visitor's page serve.
+     */
+    private function trackFunnel(array $asset, string $stage, string $pagePath, string $servingMode, ?int $leaseId): void
+    {
+        if (! GrowthFlags::enabled('growth.cro')) {
+            return;
+        }
+        try {
+            $target = \Config\Database::connect()->table('seo_targets')
+                ->where('asset_id', (int) $asset['id'])->get()->getRowArray();
+            if (! $target) {
+                return;
+            }
+            (new \App\Services\Growth\FunnelService())->track(
+                (int) $target['id'],
+                $stage,
+                $pagePath,
+                $servingMode,
+                $leaseId,
+                \App\Services\Growth\FunnelService::sessionKey(
+                    (string) $this->request->getIPAddress(),
+                    (string) $this->request->getUserAgent()
+                )
+            );
+        } catch (\Throwable $e) {
+            log_message('warning', 'funnel track failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Client beacon for stages only a browser can observe
+     * (cta_interaction, form_start). Whitelisted stages only — lead
+     * transitions are authoritative server-side, never client-asserted.
+     * Resolves the target from the host, same as any serve.
+     */
+    public function funnelEvent()
+    {
+        if (! GrowthFlags::enabled('growth.cro')) {
+            return $this->response->setStatusCode(404)->setBody('');
+        }
+        $root  = env('infra.rootDomain') ?: 'kfdigitals.com';
+        $label = HostRegistry::labelFromHost((string) ($_SERVER['HTTP_HOST'] ?? ''), $root);
+        $stage = (string) ($this->request->getPost('stage') ?? '');
+        $path  = (string) ($this->request->getPost('path') ?? '/');
+        if ($label === null || ! in_array($stage, ['cta_interaction', 'form_start'], true)) {
+            return $this->response->setStatusCode(204)->setBody('');
+        }
+        $claim = (new HostRegistry())->resolveWithAsset($label);
+        if (! $claim || $claim['claim_type'] !== 'market_asset' || empty($claim['asset'])) {
+            return $this->response->setStatusCode(204)->setBody('');
+        }
+        $asset = $claim['asset'];
+        $lease = GrowthFlags::enabled('growth.leasing')
+            ? (new \App\Services\Growth\LeaseService())->currentForAsset((int) $asset['id']) : null;
+        $mode  = $lease === null ? 'neutral' : ($lease['mode'] === 'redirect' ? 'redirect' : 'overlay');
+        $this->trackFunnel($asset, $stage, $path, $mode, $lease ? (int) $lease['id'] : null);
+        return $this->response->setStatusCode(204)->setBody('');
     }
 }

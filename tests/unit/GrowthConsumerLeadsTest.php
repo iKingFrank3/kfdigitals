@@ -85,6 +85,7 @@ class GrowthConsumerLeadsTest extends CIUnitTestCase
                 // based_on_id is a self-FK — unlink before deleting versions.
                 $this->dbx->table('seo_page_versions')->where('target_id', $target['id'])->update(['based_on_id' => null]);
                 $this->dbx->table('seo_page_versions')->where('target_id', $target['id'])->delete();
+                $this->dbx->table('growth_funnel_events')->where('target_id', $target['id'])->delete();
                 $this->dbx->table('seo_targets')->where('id', $target['id'])->delete();
             }
             $this->dbx->table('asset_lifecycle_events')

@@ -38,6 +38,8 @@ if ($isCustomerSubdomain) {
     // Consumer demand intake on market-asset hosts — the controller itself
     // resolves the asset from the host claim and 404s everywhere else.
     $routes->post('lead-intake',                         'MarketLeadController::intake');
+    // First-party funnel beacon — whitelisted stages only, host-resolved.
+    $routes->post('funnel-event',                        'MarketSiteController::funnelEvent');
     // host_claims decides what a first label means: market-asset labels
     // render the KF asset host; customer/unknown labels delegate verbatim
     // to the legacy subdomain site path inside the dispatcher.
@@ -385,6 +387,18 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/leases/(:num)/publish-overlay',  'Staff\GrowthLeasesController::publishOverlay/$1', ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/leases/(:num)/suspend',          'Staff\GrowthLeasesController::suspend/$1',      ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/leases/(:num)/end',              'Staff\GrowthLeasesController::end/$1',          ['filter' => 'staff:cap,growth_orders.manage']);
+    // ---- Growth SEO (Phase 8) ----
+    $routes->get('growth/seo',                              'Staff\GrowthSeoController::index',              ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->get('growth/seo/(:num)',                       'Staff\GrowthSeoController::show/$1',            ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/seo/(:num)/audit',                'Staff\GrowthSeoController::audit/$1',           ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/(:num)/propose',              'Staff\GrowthSeoController::propose/$1',         ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/(:num)/connection',           'Staff\GrowthSeoController::connection/$1',      ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/(:num)/automation',           'Staff\GrowthSeoController::automation/$1',      ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/recs/(:num)/approve',         'Staff\GrowthSeoController::recApprove/$1',      ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/recs/(:num)/reject',          'Staff\GrowthSeoController::recReject/$1',       ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/recs/(:num)/apply',           'Staff\GrowthSeoController::recApply/$1',        ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/recs/(:num)/rollback',        'Staff\GrowthSeoController::recRollback/$1',     ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/experiments/(:num)/decide',   'Staff\GrowthSeoController::experimentDecide/$1', ['filter' => 'staff:cap,growth_orders.manage']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');
