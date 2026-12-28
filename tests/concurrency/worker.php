@@ -12,12 +12,14 @@
  *   php tests/concurrency/worker.php reserve      <startTs> <integration> <estimateMicros> <attempts>
  *   php tests/concurrency/worker.php enqueue      <startTs> <idempotencyKey>
  *   php tests/concurrency/worker.php lead_reserve <startTs> <leadId> <providerId> <userId> <legalVersionId>
+ *   php tests/concurrency/worker.php lease_quote  <startTs> <assetId> <providerId> <legalVersionId> <staffId>
  *
  * Output lines (parsed by the orchestrating test):
  *   CLAIMED <jobId>        — this worker won that job
  *   RESERVED <usageId>     — reservation granted
  *   ENQUEUED <id|dup>      — insert result for the shared idempotency key
  *   LEAD_RESERVED <orderId>— exclusive lead reservation won
+ *   LEASE_QUOTED <leaseId> — lease quote+reservation won
  *   REFUSED <code>         — safe reservation refusal (expected for losers)
  *   ERROR <message>        — unexpected failure (counted by the test)
  */
@@ -118,6 +120,31 @@ try {
         } catch (\RuntimeException $e) {
             echo 'REFUSED ' . $e->getMessage() . "\n";
         }
+        exit(0);
+    }
+
+    if ($mode === 'lease_quote') {
+        $assetId    = (int) ($argv[3] ?? 0);
+        $providerId = (int) ($argv[4] ?? 0);
+        $versionId  = (int) ($argv[5] ?? 0);
+        $staffId    = (int) ($argv[6] ?? 0);
+        $svc        = new \App\Services\Growth\LeaseService($db);
+
+        $r = $svc->quote([
+            'asset_id'         => $assetId,
+            'provider_id'      => $providerId,
+            'mode'             => 'branded',
+            'term_months'      => 3,
+            'amount_cents'     => 10000,
+            'starts_at'        => gmdate('Y-m-d H:i:s', time() + 86400),
+            'timezone'         => 'UTC',
+            'lead_inclusion'   => 'included',
+            'legal_version_id' => $versionId,
+            'staff_id'         => $staffId,
+        ]);
+        echo $r['error'] === null
+            ? 'LEASE_QUOTED ' . (int) $r['lease']['id'] . "\n"
+            : 'REFUSED ' . $r['error'] . "\n";
         exit(0);
     }
 

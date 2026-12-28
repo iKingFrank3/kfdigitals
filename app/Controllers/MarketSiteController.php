@@ -57,11 +57,22 @@ class MarketSiteController extends BaseController
         // only for published assets — otherwise they must not exist either.
         $live = $this->isPubliclyVisible($asset);
 
+        // Request-time lease resolution (P7): the lease's own term bounds
+        // decide — never a cron-maintained flag. An expired/suspended lease
+        // simply does not resolve here even if its row was never swept.
+        $lease = null;
+        if ($live && GrowthFlags::enabled('growth.leasing')) {
+            $lease = (new \App\Services\Growth\LeaseService())->currentForAsset((int) $asset['id']);
+        }
+        $redirectActive = $lease !== null
+            && $lease['mode'] === 'redirect'
+            && empty($lease['redirect_blocked']);
+
         if ($pagePath === 'robots.txt') {
-            return $this->assetRobots($label, $live);
+            return $this->assetRobots($label, $live && ! $redirectActive);
         }
         if ($pagePath === 'sitemap.xml') {
-            return $live
+            return $live && ! $redirectActive
                 ? $this->assetSitemap($asset, $label)
                 : $this->response->setStatusCode(404)->setBody('Not found');
         }
@@ -75,6 +86,25 @@ class MarketSiteController extends BaseController
             return $this->neutralFallback($asset);
         }
 
+        // Verified temporary redirect: ROOT path only (contract: root safe
+        // mapping unless deeper mapping is explicitly approved). GET/HEAD
+        // only, no query forwarding. All other paths and any unverified/
+        // expired redirect fall back to truthful neutral with NO intake.
+        if ($lease !== null && $lease['mode'] === 'redirect') {
+            if ($redirectActive && $pagePath === '') {
+                $target = \App\Services\Growth\LeaseService::redirectTarget($lease);
+                if ($target !== null && in_array(strtoupper((string) $this->request->getMethod()), ['GET', 'HEAD'], true)) {
+                    return $this->response
+                        ->setStatusCode(302)
+                        ->setHeader('Location', $target)
+                        ->setHeader('Cache-Control', 'no-cache, must-revalidate, max-age=0')
+                        ->setHeader('X-Robots-Tag', 'noindex, nofollow')
+                        ->setBody('');
+                }
+            }
+            return $this->neutralFallback($asset);
+        }
+
         $content = json_decode((string) ($asset['neutral_content'] ?? ''), true);
         if (! is_array($content) || $content === []) {
             // A published asset without content is a data bug — fail to the
@@ -83,7 +113,7 @@ class MarketSiteController extends BaseController
             return $this->neutralFallback($asset);
         }
 
-        return $this->renderAssetPage($asset, $label, $content, $pagePath, 'live');
+        return $this->renderAssetPage($asset, $label, $content, $pagePath, 'live', $lease);
     }
 
     /** Published + flag on = publicly visible. Everything else falls back. */
@@ -93,7 +123,7 @@ class MarketSiteController extends BaseController
             && GrowthFlags::enabled('growth.assets');
     }
 
-    private function renderAssetPage(array $asset, string $label, array $content, string $pagePath, string $mode)
+    private function renderAssetPage(array $asset, string $label, array $content, string $pagePath, string $mode, ?array $lease = null)
     {
         $slug = $this->templateSlug((int) $asset['template_id']);
         if ($slug === null || ! Manifest::exists($slug)) {
@@ -123,18 +153,37 @@ class MarketSiteController extends BaseController
             return $this->response->setStatusCode(500)->setBody($this->errorPage());
         }
 
+        // Branded lease overlay (P7): whitelisted provider fields rendered
+        // over the neutral template — the overlay is already sanitized at
+        // write time; render treats it as text, never markup.
+        $overlay = null;
+        if ($lease !== null && $lease['mode'] === 'branded' && ! empty($lease['overlay_content'])) {
+            $overlay = json_decode((string) $lease['overlay_content'], true) ?: null;
+        }
+        if ($overlay !== null && preg_match('/<\/body>/i', $body)) {
+            $body = preg_replace('/<\/body>/i', $this->brandedBanner($overlay) . '</body>', $body, 1);
+        }
+
         // Consumer intake form — live pages only, never previews, and only
         // when consumer-lead capture is flag-enabled for this deployment.
+        // Redirect-mode leases never reach here (handled upstream).
         if ($mode === 'live' && GrowthFlags::enabled('growth.consumer_leads')) {
-            $form = $this->intakeForm($asset);
+            $form = $this->intakeForm($asset, $lease);
             if ($form !== '' && preg_match('/<\/body>/i', $body)) {
                 $body = preg_replace('/<\/body>/i', $form . '</body>', $body, 1);
             }
         }
 
         // Truthful operator disclosure — the asset is KF-operated, never a
-        // fake local business. Small footer line, no fake badges.
-        $disclosure = '<div style="text-align:center;padding:14px 16px;font:12px/1.4 Inter,system-ui,sans-serif;color:#64748b;border-top:1px solid #e2e8f0;">Operated by KF Digitals — a market availability service. Not itself a provider of the services described.</div>';
+        // fake local business. Under a branded lease the named provider is
+        // disclosed as the service provider, not as the site owner.
+        $disclosureText = 'Operated by KF Digitals — a market availability service. Not itself a provider of the services described.';
+        if ($overlay !== null && ! empty($overlay['provider_name'])) {
+            $disclosureText = 'Operated by KF Digitals under a fixed-term agreement with '
+                . htmlspecialchars((string) $overlay['provider_name'], ENT_QUOTES, 'UTF-8')
+                . ', the named service provider for this market.';
+        }
+        $disclosure = '<div style="text-align:center;padding:14px 16px;font:12px/1.4 Inter,system-ui,sans-serif;color:#64748b;border-top:1px solid #e2e8f0;">' . $disclosureText . '</div>';
         $body = str_ends_with(trim($body), '</html>')
             ? preg_replace('/<\/body>/i', $disclosure . '</body>', $body, 1)
             : $body . $disclosure;
@@ -245,7 +294,37 @@ class MarketSiteController extends BaseController
      * does not perform the service, and promises no availability. The
      * 'website' field is the honeypot — invisible to humans.
      */
-    private function intakeForm(array $asset): string
+    /** Whitelisted branded overlay banner — text only, sanitized upstream. */
+    private function brandedBanner(array $overlay): string
+    {
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+        $accent = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($overlay['accent_color'] ?? ''))
+            ? (string) $overlay['accent_color'] : '#1e3a8a';
+        $html = '<div style="background:' . $accent . ';color:#fff;padding:22px 20px;text-align:center;font-family:Inter,system-ui,sans-serif;">'
+            . '<div style="max-width:640px;margin:0 auto;">';
+        if (! empty($overlay['provider_name'])) {
+            $html .= '<div style="font-size:20px;font-weight:700;">' . $e((string) $overlay['provider_name']) . '</div>';
+        }
+        if (! empty($overlay['tagline'])) {
+            $html .= '<div style="font-size:14px;margin-top:4px;opacity:.92;">' . $e((string) $overlay['tagline']) . '</div>';
+        }
+        if (! empty($overlay['service_area'])) {
+            $html .= '<div style="font-size:12.5px;margin-top:8px;opacity:.85;">Serving ' . $e((string) $overlay['service_area']) . '</div>';
+        }
+        $bits = [];
+        if (! empty($overlay['public_phone'])) {
+            $bits[] = $e((string) $overlay['public_phone']);
+        }
+        if (! empty($overlay['public_email'])) {
+            $bits[] = $e((string) $overlay['public_email']);
+        }
+        if ($bits !== []) {
+            $html .= '<div style="font-size:13px;margin-top:8px;">' . implode(' · ', $bits) . '</div>';
+        }
+        return $html . '</div></div>';
+    }
+
+    private function intakeForm(array $asset, ?array $lease = null): string
     {
         $db     = \Config\Database::connect();
         $market = $db->table('markets')->where('id', (int) $asset['market_id'])->get()->getRowArray();
@@ -261,12 +340,32 @@ class MarketSiteController extends BaseController
         $in  = 'width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;box-sizing:border-box;';
         $lbl = 'display:block;font-size:13px;font-weight:600;color:#334155;margin:0 0 4px;';
 
+        // Branded lease: consent names the sole named provider — never a
+        // generic "matched provider" claim that would misroute the lead.
+        $branded = $lease !== null && $lease['mode'] === 'branded';
+        $providerName = '';
+        if ($branded) {
+            $providerName = (string) ($db->table('provider_profiles')
+                ->select('business_name')->where('id', (int) $lease['provider_id'])
+                ->get()->getRow('business_name') ?? '');
+            if ($providerName === '') {
+                $providerName = 'the named service provider';
+            }
+        }
+        $intro = $branded
+            ? 'This request goes directly to ' . $e($providerName) . ', the named provider for this market, via KF Digitals. '
+              . 'KF Digitals does not itself perform this service and cannot guarantee availability.'
+            : 'KF Digitals matches your request with a locally available, verified provider. '
+              . 'KF Digitals does not itself perform this service and cannot guarantee availability — if no verified provider is available yet, '
+              . 'you can choose to join the waitlist and we will only contact you about your request.';
+        $consent = $branded
+            ? 'I agree to be contacted by ' . $e($providerName) . ' about my request. I understand KF Digitals operates this site under a fixed-term agreement and does not itself perform the service. *'
+            : 'I agree to be contacted by a matched service provider about my request. I understand KF Digitals operates a referral marketplace and does not itself perform the service. *';
+
         return '<section id="ml-intake" style="max-width:640px;margin:32px auto;padding:0 16px;font-family:Inter,system-ui,sans-serif;">'
             . '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 24px;box-shadow:0 1px 3px rgba(15,23,42,.06);">'
             . '<h2 style="margin:0 0 6px;font-size:1.25rem;color:#0f172a;">Request ' . $serviceName . '</h2>'
-            . '<p style="margin:0 0 18px;font-size:13px;color:#64748b;line-height:1.5;">KF Digitals matches your request with a locally available, verified provider. '
-            . 'KF Digitals does not itself perform this service and cannot guarantee availability — if no verified provider is available yet, '
-            . 'you can choose to join the waitlist and we will only contact you about your request.</p>'
+            . '<p style="margin:0 0 18px;font-size:13px;color:#64748b;line-height:1.5;">' . $intro . '</p>'
             . '<form id="mlForm" novalidate>'
             . '<input type="hidden" name="service_key" value="' . $serviceKey . '">'
             . '<input type="hidden" name="landing_path" value="' . $e('/' . ltrim((string) ($_SERVER['REQUEST_URI'] ?? '/'), '/')) . '">'
@@ -292,7 +391,7 @@ class MarketSiteController extends BaseController
             . '<div style="margin-bottom:12px;"><label style="' . $lbl . '" for="mlEmail">Email *</label><input style="' . $in . '" id="mlEmail" type="email" name="email" required maxlength="190" autocomplete="email"></div>'
             . '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#475569;line-height:1.5;margin:14px 0;cursor:pointer;">'
             . '<input type="checkbox" name="consent" value="1" required style="margin-top:3px;">'
-            . '<span>I agree to be contacted by a matched service provider about my request. I understand KF Digitals operates a referral marketplace and does not itself perform the service. *</span>'
+            . '<span>' . $consent . '</span>'
             . '</label>'
             . '<button type="submit" id="mlSubmit" style="width:100%;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;">Request a match</button>'
             . '<p id="mlMsg" role="status" style="display:none;margin:12px 0 0;font-size:13px;line-height:1.5;"></p>'

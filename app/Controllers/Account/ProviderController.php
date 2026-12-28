@@ -232,6 +232,55 @@ class ProviderController extends AccountBase
         ], 'provider', 'Lead marketplace | KF Digitals'));
     }
 
+    /** GET /account/provider/rentals — the provider's asset leases (P7). */
+    public function rentals()
+    {
+        if ($deny = $this->requireProviders()) {
+            return $deny;
+        }
+        $profile = $this->ownProfile();
+        if (! $profile) {
+            return $this->response->setStatusCode(404)->setBody(
+                $this->accountView('provider/onboard', ['profile' => null], 'provider', 'Become a provider | KF Digitals')
+            );
+        }
+        $rows = (new \App\Services\Growth\LeaseService($this->db))->providerLeases((int) $profile['id']);
+        return $this->response->setBody($this->accountView('provider/rentals', [
+            'profile' => $profile,
+            'rows'    => $rows,
+            'leasing' => GrowthFlags::enabled('growth.leasing'),
+        ], 'provider', 'Your rentals | KF Digitals'));
+    }
+
+    /** POST /account/provider/rentals/{id}/overlay — save branded overlay draft. */
+    public function saveLeaseOverlay(int $leaseId)
+    {
+        if ($deny = $this->requireProviders()) {
+            return $deny;
+        }
+        $profile = $this->ownProfile();
+        if (! $profile) {
+            return $this->bad('No provider profile', 404);
+        }
+        $err = (new \App\Services\Growth\LeaseService($this->db))->saveOverlayDraft($leaseId, (int) $this->user['id'], [
+            'tagline'       => (string) $this->request->getPost('tagline'),
+            'public_phone'  => (string) $this->request->getPost('public_phone'),
+            'public_email'  => (string) $this->request->getPost('public_email'),
+            'service_area'  => (string) $this->request->getPost('service_area'),
+            'accent_color'  => (string) $this->request->getPost('accent_color'),
+        ]);
+        if ($err !== null) {
+            return $this->bad(match ($err) {
+                'lease_not_found' => 'Rental not found',
+                'not_your_lease'  => 'This rental belongs to a different provider',
+                'not_branded_lease' => 'Branding is only available on branded rentals',
+                'lease_not_active' => 'Branding can only be edited while the rental is active',
+                default => 'Could not save branding',
+            }, $err === 'lease_not_found' || $err === 'not_your_lease' ? 404 : 422);
+        }
+        return $this->ok(['message' => 'Branding saved — our team reviews it before it goes live']);
+    }
+
     // ------------------------------------------------------------ helpers --
 
     private function ownProfile(): ?array

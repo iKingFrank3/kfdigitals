@@ -67,4 +67,3 @@ $label = (string) ($facts['label'] ?? ucfirst(str_replace('_', ' ', (string) ($o
   </div>
 </div>
 
-<?= $this->endSection() ?>

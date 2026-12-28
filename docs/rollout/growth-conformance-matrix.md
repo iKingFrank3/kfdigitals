@@ -20,7 +20,7 @@
 | C12 | Money integer cents/micros; immutable snapshots; append-only ledger | all | ✅ rule adopted |
 | C13 | Jobs/outbox: bounded lease, exp-backoff+jitter, dead-letter, no cron overlap, atomic budget reserve | 1–2 | ⬜ |
 | C14 | SEO versions immutable; CAS publish; rollback; experiments ≥28 days; no causal overclaiming | 8 | ⬜ |
-| C15 | No new automatic renewals except opted-in monthly SEO | 6/8 | ⬜ |
+| C15 | No new automatic renewals except opted-in monthly SEO | 6/8 | ✅ leases have no renewal path at all — renewal = new staff quote (GrowthLeases.php); monthly-SEO opt-in flag lands P8 |
 | C16 | Pre-migration: snapshot + tested restore + staging dry-run + backward-compatible rollout | 1 | 🔨 rehearsal scheduled P1.6 |
 | C17 | Existing clients/billing/builder/auth never regress | all | ✅ baseline tests green guard |
 | C18 | No secrets in repo/docs/AI output; rotation of exposed creds | all | ⚠️ rotation checklist pending owner action |
@@ -35,7 +35,7 @@
 | O2 | Per-asset revenue/expense/leads/conversions/profitability lifecycle | 1 schema, 6+ data | 🔨 schema S1.2/1.3 committed to docs |
 | O3 | Prioritized Muse Growth Work Queue in staff portal/CRM/assignments/audit/production workflows | 2+ | ⬜ schema S1.7 |
 | O4 | Complete high-ticket journey incl. hosted checkout, provisioning, production, editing, hosting, managed SEO | 6 | 🔨 quote→offer→hosted checkout→provisioning+production task implemented; live E2E + owner gate pending |
-| O5 | Exclusive leads; 3/6/12 rentals; verified 302 redirects; independent copy purchases; strict KF/customer separation | 6/7 | 🔨 exclusive lead sales done P6; rentals/redirects/copy in P7 |
+| O5 | Exclusive leads; 3/6/12 rentals; verified 302 redirects; independent copy purchases; strict KF/customer separation | 6/7 | ✅ exclusive leads (P6); branded+redirect leases w/ request-time expiry, cross-tenant A/B leakage proven (GrowthLeasingTest 20t green); sanitized independent copy drafts; rented host labels refuse release. Deviations: redirect ownership proof = verified profile-domain match (no DNS/file check); provider copy-request button deferred (staff-issued only) |
 | O6 | Continuous SEO measurement + controlled improvements + no unsupported causal claims | 8 | ⬜ |
 | O7 | Monetization recommendations never auto-applied to contracts/prices | 8.5 | ⬜ schema S1.4 |
 | O8 | Public/staff/customer UI-UX redesign preserving existing accounts/subscriptions/editing/builder/legacy | 9 | ⬜ |

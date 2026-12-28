@@ -550,10 +550,16 @@ class GrowthOrderService
             case 'website_package':
                 (new WebsitePackageFulfillment($this->db))->fulfill($order, $offer);
                 break;
+            case 'asset_lease':
+                (new LeaseService($this->db))->fulfillPaidOrder($order, $offer);
+                break;
+            case 'site_copy':
+                (new SiteCopyService($this->db))->fulfillPaidOrder($order, $offer);
+                break;
             default:
-                // asset_lease / site_copy / managed_seo arrive in Phase 7/8 —
-                // checkout for them is not creatable yet, so reaching this
-                // branch means a replay anomaly. Park for staff review.
+                // managed_seo arrives in Phase 8 — checkout for it is not
+                // creatable yet, so reaching this branch means a replay
+                // anomaly. Park for staff review.
                 $this->db->table('growth_orders')->where('id', $order['id'])->update([
                     'status'        => 'review',
                     'review_reason' => 'fulfillment_not_implemented:' . $offer['purpose'],

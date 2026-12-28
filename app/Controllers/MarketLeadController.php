@@ -79,6 +79,17 @@ class MarketLeadController extends BaseController
             ]);
         }
 
+        // Lease context resolves server-side from the asset — a client can
+        // never claim a branded or redirect context by POSTing one.
+        $lease = null;
+        if (GrowthFlags::enabled('growth.leasing')) {
+            $lease = (new \App\Services\Growth\LeaseService($this->db))->currentForAsset((int) $asset['id']);
+        }
+        if ($lease !== null && $lease['mode'] === 'redirect') {
+            // Redirect-mode hosts expose no intake surface.
+            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Not found']);
+        }
+
         $result = $this->leads()->intake($asset, '/' . ltrim((string) $this->request->getPost('landing_path'), '/'), [
             'service_key'     => (string) $this->request->getPost('service_key'),
             'city'            => (string) $this->request->getPost('city'),
@@ -100,7 +111,7 @@ class MarketLeadController extends BaseController
         ], [
             'ip'         => (string) $this->request->getIPAddress(),
             'user_agent' => (string) $this->request->getUserAgent(),
-        ]);
+        ], $lease);
 
         if ($result['error'] !== null) {
             $messages = [

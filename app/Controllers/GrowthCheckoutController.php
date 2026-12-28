@@ -83,19 +83,19 @@ class GrowthCheckoutController extends BaseController
             return redirect()->back()->with('error', 'Please accept the terms to continue.');
         }
 
-        // Offers checkout-enabled in Phase 6: website_package and
-        // exclusive_lead. Lease/copy/SEO arrive with their own phases and
-        // must never charge before fulfillment exists.
-        if (! in_array($offer['purpose'], ['website_package', 'exclusive_lead'], true)) {
+        // Offers checkout-enabled so far: website_package, exclusive_lead
+        // (P6), asset_lease, site_copy (P7). managed_seo arrives with Phase 8
+        // and must never charge before fulfillment exists.
+        if (! in_array($offer['purpose'], ['website_package', 'exclusive_lead', 'asset_lease', 'site_copy'], true)) {
             return $this->response->setStatusCode(422)->setBody('This offer type is not yet purchasable');
         }
 
-        // Exclusive-lead offers are bound to a specific provider account at
-        // reservation time — a stranger holding the link must not be able to
-        // pay it. Website package offers stay open (prospect forwards them).
-        if ($offer['purpose'] === 'exclusive_lead') {
+        // Exclusive-lead and asset-lease offers are bound to a specific
+        // provider account — a stranger holding the link must not be able
+        // to pay them. Website packages/copies stay open (links forwarded).
+        if (in_array($offer['purpose'], ['exclusive_lead', 'asset_lease'], true)) {
             $boundUser = (int) ($offer['buyer_user_id'] ?? 0);
-            if ($boundUser <= 0 || $boundUser !== (int) ($_SESSION['user']['id'] ?? 0)) {
+            if ($boundUser > 0 && $boundUser !== (int) ($_SESSION['user']['id'] ?? 0)) {
                 return $this->response->setStatusCode(403)->setBody('This offer is bound to a specific buyer account');
             }
         }

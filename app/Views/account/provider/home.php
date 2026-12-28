@@ -204,7 +204,10 @@ $pStatus = (string) $profile['status'];
                 <h2 class="font-semibold text-gray-900">Lead marketplace</h2>
                 <p class="text-sm text-gray-500">Browse anonymized customer requests in your eligible markets. You only pay for a lead you explicitly choose to buy.</p>
             </div>
-            <a href="/account/provider/marketplace" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg px-4 py-2">Open marketplace</a>
+            <div class="flex gap-2">
+                <a href="/account/provider/rentals" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-sm font-medium rounded-lg px-4 py-2">Your rentals</a>
+                <a href="/account/provider/marketplace" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg px-4 py-2">Open marketplace</a>
+            </div>
         </div>
     </section>
 </div>

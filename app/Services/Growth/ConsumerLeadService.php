@@ -129,9 +129,14 @@ class ConsumerLeadService
      *                     public_scope, name, email, phone, service_address?,
      *                     private_scope?, utm{source,medium,campaign}
      * @param array $meta  ip, user_agent
+     * @param ?array $lease current lease on THIS asset (resolved server-side
+     *                      by the controller — never client-supplied). A
+     *                      branded lease routes the lead exclusively to the
+     *                      named provider under named-provider consent;
+     *                      redirect leases never reach here.
      * @return array{lead:?array,duplicate:bool,error:?string}
      */
-    public function intake(array $asset, string $landingPath, array $input, array $meta): array
+    public function intake(array $asset, string $landingPath, array $input, array $meta, ?array $lease = null): array
     {
         // ---- validation -------------------------------------------------
         $serviceKey = trim((string) ($input['service_key'] ?? ''));
@@ -165,6 +170,15 @@ class ConsumerLeadService
         $marketId = (int) $asset['market_id'];
         $assetId  = (int) $asset['id'];
 
+        // A client can never claim a branded context — it must resolve
+        // against this exact asset, be branded mode, and still be inside
+        // its term bounds. Anything else falls back to neutral.
+        $branded = $lease !== null
+            && ($lease['mode'] ?? '') === 'branded'
+            && (int) ($lease['asset_id'] ?? 0) === $assetId
+            && strtotime((string) ($lease['starts_at'] ?? '') . ' UTC') <= time()
+            && strtotime((string) ($lease['ends_at'] ?? '') . ' UTC') > time();
+
         // ---- dedupe ------------------------------------------------------
         $fp       = $this->fingerprint($email, $phone);
         $dedupe   = $this->dedupeKey($fp, $marketId, $serviceKey);
@@ -182,8 +196,17 @@ class ConsumerLeadService
             return ['lead' => null, 'duplicate' => false, 'error' => 'legal_version_unavailable'];
         }
         $publicId = bin2hex(random_bytes(16));
-        $consentText = 'I agree to be contacted by a matched service provider about my request. '
-            . 'KF Digitals operates a referral marketplace and does not itself perform the service.';
+        $namedProvider = null;
+        if ($branded) {
+            $namedProvider = $this->db->table('provider_profiles')
+                ->select('business_name')->where('id', (int) $lease['provider_id'])
+                ->get()->getRow('business_name');
+        }
+        $consentText = $branded
+            ? 'I agree to be contacted by ' . (string) ($namedProvider ?: 'the named service provider')
+              . ' about my request. KF Digitals operates this site under a fixed-term agreement and does not itself perform the service.'
+            : 'I agree to be contacted by a matched service provider about my request. '
+              . 'KF Digitals operates a referral marketplace and does not itself perform the service.';
 
         $consentEventId = $this->recordConsent($publicId, $email, true, $consentText, $meta);
         if ($consentEventId === null) {
@@ -213,18 +236,23 @@ class ConsumerLeadService
         }
 
         // ---- status --------------------------------------------------------
-        // No eligible verified provider → waitlist state; the lead receives
-        // no commercial outreach and is never disclosed until supply exists.
-        $eligible = (new ProviderRegistry($this->db))->eligibleProviders($marketId);
-        $hasSupply = $eligible !== [];
+        // Branded lease → the named lessee is the ONLY legal destination;
+        // if they are not currently eligible the lead waits (it never falls
+        // into the general pool). Neutral → any eligible provider supplies.
+        $registry = new ProviderRegistry($this->db);
+        if ($branded) {
+            $hasSupply = $registry->isEligible((int) $lease['provider_id'], $marketId);
+        } else {
+            $hasSupply = $registry->eligibleProviders($marketId) !== [];
+        }
         $now = $this->now();
 
         $row = [
             'public_id'          => $publicId,
             'market_id'          => $marketId,
             'asset_id'           => $assetId,
-            'source_lease_id'    => null, // branded leases wire in P6
-            'intake_mode'        => 'neutral',
+            'source_lease_id'    => $branded ? (int) $lease['id'] : null,
+            'intake_mode'        => $branded ? 'branded' : 'neutral',
             'landing_path'       => mb_substr($landingPath, 0, 500),
             'campaign'           => $campaign,
             'service_key'        => $serviceKey,
@@ -238,8 +266,9 @@ class ConsumerLeadService
             'dedupe_window_key'  => $dedupe,
             'consent_event_id'   => $consentEventId,
             'consent_legal_version_id' => $legalVersionId,
-            'consent_scope'      => 'matching_provider',
+            'consent_scope'      => $branded ? 'named_provider' : 'matching_provider',
             'consented_at'       => $now,
+            'assigned_provider_id' => $branded ? (int) $lease['provider_id'] : null,
             'status'             => $hasSupply ? 'new' : 'pending_provider',
             'expires_at'         => gmdate('Y-m-d H:i:s', time() + self::LEAD_TTL_DAYS * 86400),
             'pii_purge_at'       => gmdate('Y-m-d H:i:s', time() + self::PII_RETENTION_DAYS * 86400),
@@ -422,8 +451,11 @@ class ConsumerLeadService
      */
     public function promoteWaitlist(int $marketId): int
     {
-        $eligible = (new ProviderRegistry($this->db))->eligibleProviders($marketId);
-        if ($eligible === []) {
+        $registry  = new ProviderRegistry($this->db);
+        $eligible  = $registry->eligibleProviders($marketId);
+        // Rows are provider_markets records — the provider is provider_id.
+        $eligibleIds = array_map(static fn ($r): int => (int) $r['provider_id'], $eligible);
+        if ($eligibleIds === []) {
             return 0;
         }
         $rows = $this->db->table('consumer_leads')
@@ -433,6 +465,15 @@ class ConsumerLeadService
             ->get()->getResultArray();
         $n = 0;
         foreach ($rows as $row) {
+            // Branded leads are bound to their named provider — they may
+            // never be promoted into the general pool, only back to the
+            // lessee who consented to them.
+            if (($row['intake_mode'] ?? 'neutral') === 'branded') {
+                $bound = (int) ($row['assigned_provider_id'] ?? 0);
+                if ($bound <= 0 || ! in_array($bound, $eligibleIds, true)) {
+                    continue;
+                }
+            }
             // Qualified leads become available; unreviewed ones become new.
             $next = $row['qualified_at'] !== null ? 'qualified' : 'new';
             $this->db->table('consumer_leads')->where('id', (int) $row['id'])->update([

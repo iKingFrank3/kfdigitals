@@ -230,6 +230,8 @@ $routes->group('account', static function (RouteCollection $routes) {
     $routes->post('provider/leads/(:num)/purchase', 'GrowthCheckoutController::purchaseLead/$1');
     $routes->get('provider/purchases',              'GrowthCheckoutController::purchases');
     $routes->get('provider/purchases/(:num)',       'GrowthCheckoutController::purchaseDetail/$1');
+    $routes->get('provider/rentals',                'Account\ProviderController::rentals');
+    $routes->post('provider/rentals/(:num)/overlay', 'Account\ProviderController::saveLeaseOverlay/$1');
     $routes->get('support',                  'Account\SupportController::index');
     $routes->post('support/create',          'Account\SupportController::store');
     $routes->get('bookings',                 'Account\BookingsController::index');
@@ -375,6 +377,14 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->get('growth/orders',        'Staff\GrowthOrdersController::index',      ['filter' => 'staff:cap,growth_orders.view']);
     $routes->get('growth/orders/(:num)', 'Staff\GrowthOrdersController::show/$1',    ['filter' => 'staff:cap,growth_orders.view']);
     $routes->post('growth/quotes',       'Staff\GrowthOrdersController::issueQuote', ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/copy-quotes',  'Staff\GrowthLeasesController::issueCopy',  ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->get('growth/leases',                          'Staff\GrowthLeasesController::index',           ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/leases/quote',                   'Staff\GrowthLeasesController::issueQuote',      ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->get('growth/leases/(:num)',                   'Staff\GrowthLeasesController::show/$1',         ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/leases/(:num)/verify-redirect',  'Staff\GrowthLeasesController::verifyRedirect/$1', ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/leases/(:num)/publish-overlay',  'Staff\GrowthLeasesController::publishOverlay/$1', ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/leases/(:num)/suspend',          'Staff\GrowthLeasesController::suspend/$1',      ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/leases/(:num)/end',              'Staff\GrowthLeasesController::end/$1',          ['filter' => 'staff:cap,growth_orders.manage']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

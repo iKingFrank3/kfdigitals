@@ -193,6 +193,15 @@ class HostRegistry
         if ($asset && $asset['status'] === 'published') {
             return false;
         }
+        // A rented label is NEVER released to anyone else — any non-terminal
+        // lease on the asset holds the claim even if the asset is paused.
+        if ($this->db->tableExists('asset_leases')
+            && $this->db->table('asset_leases')
+                ->where('asset_id', (int) $claim['market_asset_id'])
+                ->whereIn('status', ['reserved', 'pending_activation', 'active'])
+                ->countAllResults() > 0) {
+            return false;
+        }
         $this->db->table('host_claims')->where('host_label', $claim['host_label'])->delete();
         return true;
     }
