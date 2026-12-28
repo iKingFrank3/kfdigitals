@@ -369,6 +369,19 @@ class CheckoutController extends BaseController
         }
 
         try {
+            // Growth commerce events are detected by order metadata / session
+            // binding and processed with durable claim-retry semantics — they
+            // NEVER fall through to legacy provisioning, and the legacy
+            // delete-on-failure rollback below never applies to them (the
+            // growth processor swallows its own failures into retry states).
+            if ($eventId !== '') {
+                $growth = new \App\Services\Growth\GrowthOrderService($this->db);
+                if ($growth->isGrowthEvent($event)) {
+                    $growth->process($event);
+                    return $this->response->setStatusCode(200)->setBody('ok');
+                }
+            }
+
             if ($type === 'customer.subscription.deleted') {
                 $sub = $event->data->object;
                 $this->endSubscriptionByStripeId((string) ($sub->id ?? ''));

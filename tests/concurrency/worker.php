@@ -8,14 +8,17 @@
  * races, not simulations.
  *
  * Usage:
- *   php tests/concurrency/worker.php claim   <startTs> <workerId> <maxJobs>
- *   php tests/concurrency/worker.php reserve <startTs> <integration> <estimateMicros> <attempts>
- *   php tests/concurrency/worker.php enqueue <startTs> <idempotencyKey>
+ *   php tests/concurrency/worker.php claim        <startTs> <workerId> <maxJobs>
+ *   php tests/concurrency/worker.php reserve      <startTs> <integration> <estimateMicros> <attempts>
+ *   php tests/concurrency/worker.php enqueue      <startTs> <idempotencyKey>
+ *   php tests/concurrency/worker.php lead_reserve <startTs> <leadId> <providerId> <userId> <legalVersionId>
  *
  * Output lines (parsed by the orchestrating test):
  *   CLAIMED <jobId>        — this worker won that job
  *   RESERVED <usageId>     — reservation granted
  *   ENQUEUED <id|dup>      — insert result for the shared idempotency key
+ *   LEAD_RESERVED <orderId>— exclusive lead reservation won
+ *   REFUSED <code>         — safe reservation refusal (expected for losers)
  *   ERROR <message>        — unexpected failure (counted by the test)
  */
 
@@ -97,6 +100,24 @@ try {
         $queue = new JobQueue($db, 30);
         $id    = $queue->enqueue('conc.test', ['race' => true], $key);
         echo 'ENQUEUED ' . ($id === null ? 'dup' : (string) $id) . "\n";
+        exit(0);
+    }
+
+    if ($mode === 'lead_reserve') {
+        $leadId     = (int) ($argv[3] ?? 0);
+        $providerId = (int) ($argv[4] ?? 0);
+        $userId     = (int) ($argv[5] ?? 0);
+        $versionId  = (int) ($argv[6] ?? 0);
+        $svc        = new \App\Services\Growth\LeadPurchaseService($db);
+
+        try {
+            $r = $svc->reserve($leadId, $providerId, $userId, $versionId, [
+                'ip' => '127.0.0.1', 'user_agent' => 'conc-worker',
+            ]);
+            echo 'LEAD_RESERVED ' . (int) $r['order']['id'] . "\n";
+        } catch (\RuntimeException $e) {
+            echo 'REFUSED ' . $e->getMessage() . "\n";
+        }
         exit(0);
     }
 

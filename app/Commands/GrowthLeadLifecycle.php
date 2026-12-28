@@ -64,12 +64,14 @@ class GrowthLeadLifecycle extends BaseCommand
             return;
         }
 
-        $svc     = new \App\Services\Growth\ConsumerLeadService($db);
-        $expired = $svc->expireDue();
-        $purged  = $svc->purgeDue();
+        $svc      = new \App\Services\Growth\ConsumerLeadService($db);
+        $expired  = $svc->expireDue();
+        $purged   = $svc->purgeDue();
+        $released = (new \App\Services\Growth\LeadPurchaseService($db))->releaseExpired();
 
         CLI::write('  expired         : ' . $expired, 'green');
         CLI::write('  purged          : ' . $purged, 'green');
+        CLI::write('  holds released  : ' . $released, 'green');
         CLI::write('Done.', 'yellow');
     }
 }

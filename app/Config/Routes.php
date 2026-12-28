@@ -117,6 +117,13 @@ $routes->match(['get', 'post'], 'unsubscribe', 'FunnelController::unsubscribe');
 // Consumer lead withdrawal — root domain only; survives asset lifecycle.
 $routes->get( 'market-leads/withdraw/(:segment)/(:segment)', 'MarketLeadController::withdrawConfirm/$1/$2');
 $routes->post('market-leads/withdraw/(:segment)/(:segment)', 'MarketLeadController::withdrawExecute/$1/$2');
+
+// Growth commerce — hosted offers + order status (growth.commerce flag-gated,
+// noindex, browser success is never proof of payment).
+$routes->get( 'growth/offer/(:segment)',        'GrowthCheckoutController::offer/$1');
+$routes->post('growth/offer/(:segment)/accept', 'GrowthCheckoutController::accept/$1');
+$routes->get( 'growth/order/success',           'GrowthCheckoutController::success');
+$routes->get( 'growth/order/cancelled',         'GrowthCheckoutController::cancelled');
 // Sanitized shareable market reports — HMAC-signed, expiring, read-only, noindex.
 $routes->get('share/market/(:segment)', 'ShareController::market/$1');
 // Single-use set-password link from the post-payment welcome email
@@ -220,6 +227,9 @@ $routes->group('account', static function (RouteCollection $routes) {
     $routes->post('provider/coverage/confirm', 'Account\ProviderController::confirmCapacity');
     $routes->post('provider/credentials',    'Account\ProviderController::submitCredential');
     $routes->get('provider/marketplace',     'Account\ProviderController::marketplace');
+    $routes->post('provider/leads/(:num)/purchase', 'GrowthCheckoutController::purchaseLead/$1');
+    $routes->get('provider/purchases',              'GrowthCheckoutController::purchases');
+    $routes->get('provider/purchases/(:num)',       'GrowthCheckoutController::purchaseDetail/$1');
     $routes->get('support',                  'Account\SupportController::index');
     $routes->post('support/create',          'Account\SupportController::store');
     $routes->get('bookings',                 'Account\BookingsController::index');
@@ -361,6 +371,10 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/leads/(:num)/qualify',    'Staff\GrowthLeadsController::qualify/$1', ['filter' => 'staff:cap,consumer_leads.qualify']);
     $routes->post('growth/leads/(:num)/invalidate', 'Staff\GrowthLeadsController::invalidate/$1', ['filter' => 'staff:cap,consumer_leads.qualify']);
     $routes->post('growth/leads/(:num)/reveal',     'Staff\GrowthLeadsController::reveal/$1', ['filter' => 'staff:cap,consumer_leads.qualify']);
+    // ---- Growth commerce (orders, reconciliation, quotes) ----
+    $routes->get('growth/orders',        'Staff\GrowthOrdersController::index',      ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->get('growth/orders/(:num)', 'Staff\GrowthOrdersController::show/$1',    ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/quotes',       'Staff\GrowthOrdersController::issueQuote', ['filter' => 'staff:cap,growth_orders.manage']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

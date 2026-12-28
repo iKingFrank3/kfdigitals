@@ -15,8 +15,8 @@
 | C7 | host_claims collision-safe registry; backfill bounded/resumable | 1–3 | ⬜ |
 | C8 | Wildcard dispatch; unapproved asset never public; noindex previews | 3 | ⬜ (owner DNS/TLS dependency) |
 | C9 | Consumer-lead consent + disclosure recording; field-level encryption of contact envelope; retention purge | 5 | ⬜ |
-| C10 | Exclusive lead sale first; locking; immutable assignment once disclosed | 6 | ⬜ |
-| C11 | Stripe idempotent webhooks keyed by event id; durable paid-before-fulfillment recovery incl. replay | 1/6 | 🔨 existing pattern verified; growth dispatcher pending |
+| C10 | Exclusive lead sale first; locking; immutable assignment once disclosed | 6 | ✅ FOR UPDATE reservation, one in-flight order/lead, never relist after disclosure — GrowthCommerceTest 23t green |
+| C11 | Stripe idempotent webhooks keyed by event id; durable paid-before-fulfillment recovery incl. replay | 1/6 | ✅ typed growth dispatcher inside existing webhook; claim/retry/dead-letter + replay-tested |
 | C12 | Money integer cents/micros; immutable snapshots; append-only ledger | all | ✅ rule adopted |
 | C13 | Jobs/outbox: bounded lease, exp-backoff+jitter, dead-letter, no cron overlap, atomic budget reserve | 1–2 | ⬜ |
 | C14 | SEO versions immutable; CAS publish; rollback; experiments ≥28 days; no causal overclaiming | 8 | ⬜ |
@@ -34,8 +34,8 @@
 | O1 | Three independent evidence-backed scores + configurable 40/30/30 composite, inputs snapshotted | 2 | ⬜ schema in S1.1 |
 | O2 | Per-asset revenue/expense/leads/conversions/profitability lifecycle | 1 schema, 6+ data | 🔨 schema S1.2/1.3 committed to docs |
 | O3 | Prioritized Muse Growth Work Queue in staff portal/CRM/assignments/audit/production workflows | 2+ | ⬜ schema S1.7 |
-| O4 | Complete high-ticket journey incl. hosted checkout, provisioning, production, editing, hosting, managed SEO | 6 | ⬜ |
-| O5 | Exclusive leads; 3/6/12 rentals; verified 302 redirects; independent copy purchases; strict KF/customer separation | 6/7 | ⬜ |
+| O4 | Complete high-ticket journey incl. hosted checkout, provisioning, production, editing, hosting, managed SEO | 6 | 🔨 quote→offer→hosted checkout→provisioning+production task implemented; live E2E + owner gate pending |
+| O5 | Exclusive leads; 3/6/12 rentals; verified 302 redirects; independent copy purchases; strict KF/customer separation | 6/7 | 🔨 exclusive lead sales done P6; rentals/redirects/copy in P7 |
 | O6 | Continuous SEO measurement + controlled improvements + no unsupported causal claims | 8 | ⬜ |
 | O7 | Monetization recommendations never auto-applied to contracts/prices | 8.5 | ⬜ schema S1.4 |
 | O8 | Public/staff/customer UI-UX redesign preserving existing accounts/subscriptions/editing/builder/legacy | 9 | ⬜ |

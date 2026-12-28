@@ -48,6 +48,9 @@ if ($can('consumer_leads.view')) {
     $nav[] = ['growth-leads', '/staff/growth/leads', 'fa-address-book', 'Consumer leads'];
     $nav[] = ['growth-demand', '/staff/growth/demand', 'fa-chart-line', 'Demand'];
 }
+if ($can('growth_orders.view')) {
+    $nav[] = ['growth-orders', '/staff/growth/orders', 'fa-receipt', 'Orders'];
+}
 if ($can('production.view_assigned')) {
     $nav[] = ['production', '/staff/production', 'fa-screwdriver-wrench', 'Production'];
 }

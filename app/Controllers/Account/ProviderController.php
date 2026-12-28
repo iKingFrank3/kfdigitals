@@ -202,7 +202,8 @@ class ProviderController extends AccountBase
         }
         // Anonymous previews per eligible coverage market — never any
         // contact data; row shape is fixed by previewsForProvider.
-        $leads = [];
+        $leads    = [];
+        $commerce = GrowthFlags::enabled('growth.commerce');
         if (GrowthFlags::enabled('growth.consumer_leads')) {
             $svc = new \App\Services\Growth\ConsumerLeadService($this->db);
             foreach ($this->registry()->coverageRows((int) $profile['id']) as $cov) {
@@ -214,14 +215,20 @@ class ProviderController extends AccountBase
                         (string) ($cov['service_name'] ?? '') . ' — ' . (string) ($cov['geo_name'] ?? ''),
                         ' —'
                     );
+                    // Per-market exclusive price from the provider's own
+                    // coverage row — null means staff has not priced this
+                    // market yet and purchase must stay unavailable.
+                    $price = (int) ($cov['lead_price_cents'] ?? 0);
+                    $r['price_cents'] = $price > 0 ? $price : null;
                     $leads[] = $r;
                 }
             }
         }
         usort($leads, static fn ($a, $b) => strcmp((string) $b['created_at'], (string) $a['created_at']));
         return $this->response->setBody($this->accountView('provider/marketplace', [
-            'profile' => $profile,
-            'leads'   => $leads,
+            'profile'  => $profile,
+            'leads'    => $leads,
+            'commerce' => $commerce,
         ], 'provider', 'Lead marketplace | KF Digitals'));
     }
 
