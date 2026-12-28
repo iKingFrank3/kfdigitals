@@ -399,6 +399,11 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/seo/recs/(:num)/apply',           'Staff\GrowthSeoController::recApply/$1',        ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/seo/recs/(:num)/rollback',        'Staff\GrowthSeoController::recRollback/$1',     ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/seo/experiments/(:num)/decide',   'Staff\GrowthSeoController::experimentDecide/$1', ['filter' => 'staff:cap,growth_orders.manage']);
+    // ---- Growth expansion + monetization (Phase 8.5) ----
+    $routes->get('growth/expansion',                                'Staff\GrowthExpansionController::index',                    ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/expansion/milestones/(:segment)/verify',  'Staff\GrowthExpansionController::verifyMilestone/$1',       ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/expansion/recs/(:num)/(:segment)',        'Staff\GrowthExpansionController::recReview/$1/$2',          ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/expansion/suggestions/(:num)/(:segment)', 'Staff\GrowthExpansionController::suggestionReview/$1/$2',   ['filter' => 'staff:cap,growth_orders.manage']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

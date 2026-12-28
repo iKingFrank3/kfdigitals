@@ -40,7 +40,7 @@
 | O7 | Monetization recommendations never auto-applied to contracts/prices | 8.5 | ⬜ schema S1.4 |
 | O8 | Public/staff/customer UI-UX redesign preserving existing accounts/subscriptions/editing/builder/legacy | 9 | ⬜ |
 | O9 | SSD-only test DB; 64-error root cause; fresh-install + upgrade validation; durable webhooks; flags on/off staging tests; hosted checkout first; accurate encryption terminology; prod compat checks; credential rotation; production protections preserved | 0–1 | 🔨 SSD ✅, root cause ✅, fresh-install defects found+fix queued, rest in P1 sequence |
-| O10 | Business-validation milestones govern commercial expansion, never block technical work | 1 schema, 9 dash | 🔨 schema S1.5 committed to docs |
+| O10 | Business-validation milestones govern commercial expansion, never block technical work | 1 schema, 9 dash | ✅ business_milestones live: computable metrics evaluate from real rows, human verify() opens gates, expansion acceptance refused without verified 'expansion_ready' gate (GrowthExpansionTest 6t green); staff dashboard at /staff/growth/expansion |
 | O11 | Rollout docs + conformance matrix + assumptions/deviations maintained | all | 🔨 this document set |
 
 ## C. Refinement rows (R1–R5)
@@ -50,7 +50,7 @@
 | R1 | Operating budgets: company/market/asset scopes; categories research/AI/SEO/ads/labor/other; limits + threshold notifications + auto-pause of controllable automated spend + owner-authorized audited overrides; NEVER auto-initiate ads; NEVER auto-raise budgets | 1 schema, enforcement 2+ | 🔨 schema S1.6 committed to docs |
 | R2 | Work Queue foundation in Phase 2; Muse operational throughout; incremental type extension; visual redesign in P9 | 2+ | ⬜ |
 | R3 | CRO in Phase 8: full measurable funnel; evidence-backed recommendations (headlines/CTA/layout/mobile/form friction); same versioning/experiments/approvals/privacy/rollback as SEO | 8 | 🔨 server-side funnel_events (visit/cta/form_start/form_submit/qualified/purchased) w/ daily-rotating HMAC session keys — no raw IP/UA stored; serving_mode stamped per row; seo_recommendations.kind='cro' reuses identical versioning/experiments/approvals/rollback pipeline; POST /funnel-event beacon limited to client-observable stages |
-| R4 | Expansion intelligence post-validated-success; comparable-market suggestions into research queue; never auto-publish/spend/activate | 8.5 | ⬜ schema S1.9 |
+| R4 | Expansion intelligence post-validated-success; comparable-market suggestions into research queue; never auto-publish/spend/activate | 8.5 | ✅ ExpansionService: suggestions only from markets w/ real traction, covered geos skipped, milestone-gated accept creates 'discovered' markets only (no publish/spend/activate — proven); MonetizationAdvisor is review-only (no apply path exists — structural test); spark growth:expansion sweep |
 | R5 | Originals preserved as versioned baseline; active contracts maintained; rollout docs supplement | 1 | ✅ v1 copies md5-verified + active versions amended |
 
 ## D. Phase 0 gate items
