@@ -37,6 +37,7 @@ if ($site) {
     $toolNav[] = ['key' => 'shop',      'href' => '/account/shop',      'icon' => 'fa-store',          'label' => 'Shop',      'on' => !empty($features['shop'])];
     $toolNav[] = ['key' => 'chat',      'href' => '/account/chat',      'icon' => 'fa-comments',       'label' => 'Chat',      'on' => !empty($features['chat'])];
     $toolNav[] = ['key' => 'analytics', 'href' => '/account/analytics', 'icon' => 'fa-chart-line',     'label' => 'Analytics', 'on' => true];
+    $toolNav[] = ['key' => 'downloads', 'href' => '/account/downloads', 'icon' => 'fa-file-arrow-down', 'label' => 'Downloads', 'on' => true];
 }
 // Provider marketplace entry — flag-gated; a plain customer never sees it.
 if (\App\Services\GrowthFlags::enabled('growth.providers')) {

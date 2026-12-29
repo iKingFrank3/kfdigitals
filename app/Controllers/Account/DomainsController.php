@@ -23,29 +23,37 @@ class DomainsController extends AccountBase
         ], 'domains', 'Domains | KF Digitals'));
     }
 
-    /** POST /account/domains/subdomain — {label} */
+    /** POST /account/domains/subdomain — disabled under T2.2 (grandfathered
+     *  claims keep resolving; no NEW kfdigitals.com customer addresses). */
     public function subdomain()
+    {
+        return $this->bad(
+            'Subdomain addresses are no longer issued — connect a domain you own, or ask us to register one for you below',
+            403
+        );
+    }
+
+    /** POST /account/domains/assist — we register the domain for you (T2.1). */
+    public function assist()
     {
         if (! $this->site) {
             return $this->bad('No site', 404);
         }
-        $plan = (string) ($this->features['plan'] ?? 'starter');
-        if (! in_array($plan, ['business', 'pro'], true)) {
-            return $this->bad('A subdomain address is included in the Business plan and above', 403);
+        $host = strtolower((string) $this->request->getPost('host'));
+        if (! preg_match('/^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/', $host)) {
+            return $this->bad('Enter a valid domain like yourbusiness.com', 422);
         }
-
-        $label = strtolower((string) $this->request->getPost('label'));
-        $label = preg_replace('/[^a-z0-9-]/', '', $label) ?? '';
-        if ($label === '' || strlen($label) > 40) {
-            return $this->bad('Enter a valid label (letters, numbers, dashes)', 422);
-        }
-        $host = "{$label}.kfdigitals.com";
-
         if ($this->hostTaken($host)) {
-            return $this->bad('That address is already taken — try another', 422);
+            return $this->bad('That domain is already connected to an account', 422);
         }
-        $this->queue('subdomain', $host);
-        return $this->ok(['message' => "Subdomain requested — we'll set up {$host} shortly"]);
+        $r = (new \App\Services\Growth\DomainService($this->db))->requestDomain(
+            $host, 'assist', (int) $this->user['id'], null,
+            ['site_id' => (int) $this->site['id'], 'source' => 'account_domains']
+        );
+        if (! empty($r['error'])) {
+            return $this->bad('Could not queue the request — try again', 500);
+        }
+        return $this->ok(['message' => "Got it — we'll look into {$host} and follow up with a quote"]);
     }
 
     /** POST /account/domains/custom — {host} */
@@ -68,6 +76,17 @@ class DomainsController extends AccountBase
             return $this->bad('That domain is already connected to an account', 422);
         }
         $this->queue('domain', $host);
+        // Commercial registry row + staff task (DNS attach is domain_requests).
+        try {
+            if ($this->db->tableExists('growth_domains')) {
+                (new \App\Services\Growth\DomainService($this->db))->requestDomain(
+                    $host, 'connect', (int) $this->user['id'], null,
+                    ['site_id' => (int) $this->site['id'], 'source' => 'account_domains']
+                );
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'domain registry row failed :: ' . $e->getMessage());
+        }
         return $this->ok(['message' => "Domain request queued — point {$host}'s nameservers at ours and we'll finish setup"]);
     }
 

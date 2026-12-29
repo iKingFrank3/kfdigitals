@@ -65,6 +65,17 @@ class GrowthOps extends BaseCommand
                 ->where('capacity_valid_until <', $now)->countAllResults(),
             'provider capacity confirmations expired — matching pauses until reconfirmed');
 
+        if ($db->tableExists('website_exports')) {
+            $this->check('exports stuck building > 1h', (int) $db->table('website_exports')
+                ->where('status', 'building')
+                ->where('updated_at <', gmdate('Y-m-d H:i:s', time() - 3600))->countAllResults(),
+                'export.generate jobs may be dying — check growth:work logs');
+            $this->check('queued exports older than 24h', (int) $db->table('website_exports')
+                ->where('status', 'queued')
+                ->where('created_at <', gmdate('Y-m-d H:i:s', time() - 86400))->countAllResults(),
+                'export.generate jobs not being consumed — is growth:work on cron?');
+        }
+
         // ---- leases ----------------------------------------------------------
         $this->check('leases.overdue_expiry',
             $db->table('asset_leases')->where('status', 'active')

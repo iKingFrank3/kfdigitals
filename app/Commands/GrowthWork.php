@@ -46,6 +46,7 @@ class GrowthWork extends BaseCommand
             new \App\Services\Growth\KeywordIntelligence($db)
         );
         $runner->registerHandler($worker);
+        (new \App\Services\Growth\StaticExportService($db))->registerHandler($worker);
 
         $result = $worker->workOnce($workerId, $limit, $types);
 

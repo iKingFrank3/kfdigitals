@@ -176,6 +176,10 @@ class TemplateRenderer
             'username'   => (string) ($opts['username'] ?? ''),
             'chat'       => is_array($opts['chat'] ?? null) ? $opts['chat'] : [],
             'booking'    => is_array($opts['booking'] ?? null) ? $opts['booking'] : [],
+            // P8.7 static export: emit only portable markup — the backend
+            // script tail (chat loader, /api booking fetches) is swapped
+            // for a minimal nav-toggle script.
+            'static_export' => (bool) ($opts['static_export'] ?? false),
         ];
     }
 
@@ -640,7 +644,9 @@ class TemplateRenderer
         $footer = $this->renderFooter($ctx);
         $widgets = $this->renderWidgets($ctx);
         $badge  = $ctx['badge'] ? $this->badgeHtml() : '';
-        $siteJs = $this->siteScript($ctx);
+        $siteJs = ! empty($ctx['static_export'])
+            ? $this->staticExportScript()
+            : $this->siteScript($ctx);
         $listener = $ctx['preview_iframe'] ? $this->previewListener() : '';
 
         $fontLink = $import !== ''
@@ -968,6 +974,27 @@ HTML;
   </div>
 </div>
 <script>window.KFBooking={$cfgJson};</script>
+HTML;
+    }
+
+    /**
+     * Export-only script (P8.7): mobile nav toggle — everything else in the
+     * normal site script depends on KF backend endpoints (/api/booking,
+     * chat loader), which a static host cannot serve.
+     */
+    private function staticExportScript(): string
+    {
+        return <<<'HTML'
+<script>
+(function () {
+  var b = document.querySelector('[data-t="navtoggle"]');
+  if (b) b.onclick = function () {
+    var l = document.getElementById('tNavLinks');
+    var open = l.classList.toggle('t-nav-open');
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+})();
+</script>
 HTML;
     }
 

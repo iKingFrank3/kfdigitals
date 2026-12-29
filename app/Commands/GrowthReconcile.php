@@ -48,6 +48,7 @@ class GrowthReconcile extends BaseCommand
         ));
 
         $this->reconcileCommerce();
+        $this->reconcileExports();
     }
 
     /**
@@ -63,6 +64,18 @@ class GrowthReconcile extends BaseCommand
      *            completed+paid session is processed under a deterministic
      *            synthetic claim key so repeated sweeps collapse.
      */
+    private function reconcileExports(): void
+    {
+        $db = \Config\Database::connect();
+        if (! $db->tableExists('website_exports')) {
+            return;
+        }
+        $expired = (new \App\Services\Growth\ExportService($db))->expireStale();
+        if ($expired > 0) {
+            CLI::write('exports: ' . $expired . ' download link(s) expired', 'yellow');
+        }
+    }
+
     private function reconcileCommerce(): void
     {
         $db     = \Config\Database::connect();

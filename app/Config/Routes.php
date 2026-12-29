@@ -256,6 +256,10 @@ $routes->group('account', static function (RouteCollection $routes) {
     $routes->get('shop/callback',            'Account\ShopController::callback');
     $routes->post('shop/upload',             'Account\ShopController::upload');
     $routes->get('domains',                  'Account\DomainsController::index');
+    $routes->post('domains/assist',          'Account\DomainsController::assist');
+    $routes->get('downloads',                'Account\DownloadsController::index');
+    $routes->post('downloads/request',       'Account\DownloadsController::requestExport');
+    $routes->get('downloads/file/(:num)',    'Account\DownloadsController::file/$1');
     $routes->post('domains/subdomain',       'Account\DomainsController::subdomain');
     $routes->post('domains/custom',          'Account\DomainsController::custom');
     $routes->post('domains/remove',          'Account\DomainsController::remove');
