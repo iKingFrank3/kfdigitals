@@ -375,4 +375,141 @@ class GrowthExportsTest extends CIUnitTestCase
         $this->assertSame('expired',
             $this->dbx->table('website_exports')->where('id', $exportId)->get()->getRowArray()['status']);
     }
+
+    // ---------------------------------------------------------- P8.9 -----
+
+    /** A site_copy order grants export rights but NOT the php package. */
+    private function buyCopy(int $buyerId, string $tag): int
+    {
+        $tpl = $this->dbx->table('templates')->where('template_type', 'full-site')->get()->getRowArray();
+        $this->dbx->table('user_templates')->insert([
+            'user_id' => $buyerId, 'template_id' => (int) $tpl['id'],
+            'slug' => $this->runKey . '-' . $tag, 'content' => '{}',
+            'status' => 'published', 'created_at' => gmdate('Y-m-d H:i:s'),
+        ]);
+        $siteId = (int) $this->dbx->insertID();
+        $this->siteIds[] = $siteId;
+
+        $issued = (new GrowthCatalog($this->dbx))->issueOffer([
+            'purpose' => 'site_copy', 'buyer_user_id' => $buyerId,
+            'amount_cents' => 50000, 'legal_version_id' => $this->legalVersionId,
+            'approved_by' => $this->staffUserId,
+        ], ['label' => 'Copy ' . $tag]);
+        $offerId = (int) $issued['offer_id'];
+        $this->offerIds[] = $offerId;
+        $this->dbx->table('user_legal_acceptances')->insert([
+            'user_id' => $buyerId, 'version_id' => $this->legalVersionId,
+            'touchpoint' => 'growth_offer_accept', 'method' => 'checkbox',
+            'consent_text' => 't', 'accepted_at' => date('Y-m-d H:i:s'),
+        ]);
+        $this->acceptanceIds[] = (int) $this->dbx->insertID();
+        $offer = $this->dbx->table('growth_offers')->where('id', $offerId)->get()->getRowArray();
+        $order = (new GrowthOrderService($this->dbx))
+            ->createOrder($offer, $this->acceptanceIds[count($this->acceptanceIds) - 1], $buyerId);
+        $this->orderIds[] = (int) $order['id'];
+        $this->dbx->table('growth_orders')->where('id', $order['id'])
+            ->update(['status' => 'fulfilled', 'fulfilled_site_id' => $siteId]);
+        return $siteId;
+    }
+
+    public function testPhpExportRequiresWebsitePackage(): void
+    {
+        $buyer  = $this->makeUser('copybuyer');
+        $siteId = $this->buyCopy($buyer, 'copy');
+
+        $svc = new ExportService($this->dbx);
+        $this->assertNotNull($svc->canExport($buyer, $siteId), 'site_copy confers export rights');
+        $this->assertSame(['static'], $svc->kindsFor($buyer, $siteId));
+        $this->assertSame('kind_not_supported',
+            $svc->requestExport($buyer, $siteId, 'php')['error']);
+
+        // Static still works for the same source.
+        $r = $svc->requestExport($buyer, $siteId, 'static');
+        $this->assertArrayHasKey('id', $r, json_encode($r));
+        $this->exportIds[] = (int) $r['id'];
+        $job = $this->dbx->table('growth_jobs')->orderBy('id', 'DESC')->get()->getRowArray();
+        if ($job) {
+            $this->jobIds[] = (int) $job['id'];
+        }
+    }
+
+    public function testPhpExportBuildsStandaloneDistribution(): void
+    {
+        $buyer = $this->makeUser('phpowner');
+        $site  = $this->buySite($buyer, 'php');
+
+        $svc = new ExportService($this->dbx);
+        $this->assertSame(['static', 'php'], $svc->kindsFor($buyer, (int) $site['id']));
+
+        $r = $svc->requestExport($buyer, (int) $site['id'], 'php');
+        $this->assertArrayHasKey('id', $r, json_encode($r));
+        $exportId = (int) $r['id'];
+        $this->exportIds[] = $exportId;
+        $job = $this->dbx->table('growth_jobs')->orderBy('id', 'DESC')->get()->getRowArray();
+        if ($job) {
+            $this->jobIds[] = (int) $job['id'];
+        }
+
+        // Build through the SAME entry point the worker uses — the
+        // export.generate handler lands on StaticExportService::build and
+        // must dispatch php rows to the dynamic builder.
+        $r2 = (new StaticExportService($this->dbx))->build($exportId);
+        $this->assertTrue($r2['ok'] ?? false, 'php build: ' . json_encode($r2));
+
+        $row = $this->dbx->table('website_exports')->where('id', $exportId)->get()->getRowArray();
+        $this->assertSame('ready', $row['status']);
+        $this->assertSame('php', $row['kind']);
+        $this->assertFileExists($row['storage_path']);
+
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($row['storage_path']));
+        $names = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $names[] = $zip->getNameIndex($i);
+        }
+        // Versioned skeleton + generated data + docs.
+        foreach ([
+            'public/index.php', 'public/contact.php', 'public/admin.php',
+            'public/.htaccess', 'public/robots.txt', 'public/sitemap.xml',
+            'public/assets/site.css',
+            'config.example.php', 'install/schema.sql', 'install/seed.sql',
+            'README.md', 'compat-report.json',
+        ] as $want) {
+            $this->assertContains($want, $names, "archive missing {$want}");
+        }
+
+        // Trust boundary: the shipped code is the versioned skeleton —
+        // no framework, no KF internals, no credentials.
+        $index = $zip->getFromName('public/index.php');
+        $this->assertStringNotContainsString('CodeIgniter', $index);
+        $this->assertStringNotContainsString('App\\', $index);
+        $this->assertStringNotContainsString('kfdigitals', $index);
+        $config = $zip->getFromName('config.example.php');
+        $this->assertStringContainsString('YOUR_DATABASE_NAME', $config); // placeholders only
+        $this->assertStringNotContainsString('kfd_dev', $config);
+
+        // Seed is data, not code: quoted INSERT rows for each real page.
+        $seed = $zip->getFromName('install/seed.sql');
+        $this->assertStringContainsString('INSERT INTO site_pages', $seed);
+        $this->assertStringContainsString("'index'", $seed);
+        $this->assertStringContainsString("'services-repair'", $seed);
+        // The contact form is wired to the bundled standalone handler —
+        // db->escape renders the double-quotes as \" inside the SQL literal.
+        $this->assertStringContainsString('action=\\"/contact.php\\"', $seed);
+        // Pretty links kept — .htaccess resolves them.
+        $this->assertStringContainsString('href=\\"/', $seed);
+        $this->assertStringNotContainsString('kfdigitals.com', $seed);
+        $this->assertStringNotContainsString('/api/', $seed);
+
+        $report = json_decode($zip->getFromName('compat-report.json'), true);
+        $this->assertIsArray($report);
+        $this->assertSame('php-site/v1', $report['template']);
+        $ported = array_column(array_filter($report['features'], fn ($f) => $f['ported']), 'feature');
+        $notPorted = array_column(array_filter($report['features'], fn ($f) => ! $f['ported']), 'feature');
+        $this->assertContains('contact_forms', $ported);
+        $this->assertContains('messages_inbox', $ported);
+        $this->assertContains('booking', $notPorted);
+        $this->assertContains('lead_inbox', $notPorted);
+        $zip->close();
+    }
 }

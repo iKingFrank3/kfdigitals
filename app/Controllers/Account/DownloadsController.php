@@ -23,18 +23,21 @@ class DownloadsController extends AccountBase
         ], 'downloads', 'Downloads | KF Digitals'));
     }
 
-    /** POST /account/downloads/request — {site_id} */
+    /** POST /account/downloads/request — {site_id, kind?} */
     public function requestExport()
     {
         $siteId = (int) $this->request->getPost('site_id');
+        $kind   = (string) $this->request->getPost('kind') ?: 'static';
         if ($siteId < 1) {
             return $this->bad('Choose a site to export', 422);
         }
-        $r = (new ExportService($this->db))->requestExport((int) $this->user['id'], $siteId);
+        $r = (new ExportService($this->db))->requestExport((int) $this->user['id'], $siteId, $kind);
         if (! empty($r['error'])) {
-            $msg = $r['error'] === 'not_eligible'
-                ? 'That site doesn\'t have export rights — outright website purchases include them; rentals don\'t'
-                : 'Could not start the export — try again';
+            $msg = match ($r['error']) {
+                'not_eligible'       => 'That site doesn\'t have export rights — outright website purchases include them; rentals don\'t',
+                'kind_not_supported' => 'That export type isn\'t included with this purchase',
+                default              => 'Could not start the export — try again',
+            };
             return $this->bad($msg, 403);
         }
         return $this->ok(['message' => 'Export queued — it usually takes a minute', 'export_id' => (int) $r['id']]);

@@ -47,20 +47,44 @@ class ExportService
     }
 
     /**
-     * Queue a static export for an eligible site. Idempotent per
-     * (site, day) — one queued/building export per site at a time.
+     * Kinds each purchase purpose may export (A2.2/T2.4): the standalone
+     * PHP/MySQL distribution ships only with outright website purchases —
+     * site_copy stays static-only.
+     */
+    private const KINDS_BY_PURPOSE = [
+        'website_package' => ['static', 'php'],
+        'site_copy'       => ['static'],
+    ];
+
+    /** Export kinds the user may request for a site ('' = ineligible). */
+    public function kindsFor(int $userId, int $siteId): array
+    {
+        $src = $this->canExport($userId, $siteId);
+        if ($src === null) {
+            return [];
+        }
+        return self::KINDS_BY_PURPOSE[(string) $src['purpose']] ?? ['static'];
+    }
+
+    /**
+     * Queue an export for an eligible site. Idempotent per (site, kind) —
+     * one queued/building export of each kind per site at a time.
      * @return array{id?:int,error?:string}
      */
-    public function requestExport(int $userId, int $siteId): array
+    public function requestExport(int $userId, int $siteId, string $kind = 'static'): array
     {
         $src = $this->canExport($userId, $siteId);
         if ($src === null) {
             return ['error' => 'not_eligible'];
         }
+        if (! in_array($kind, $this->kindsFor($userId, $siteId), true)) {
+            return ['error' => 'kind_not_supported'];
+        }
 
         $active = $this->db->table('website_exports')
             ->where('user_id', $userId)
             ->where('source_type', 'user_template')->where('source_id', $siteId)
+            ->where('kind', $kind)
             ->whereIn('status', ['queued', 'building'])
             ->get()->getRowArray();
         if ($active) {
@@ -70,6 +94,7 @@ class ExportService
         $version = (int) ($this->db->table('website_exports')
             ->selectMax('version', 'v')
             ->where('source_type', 'user_template')->where('source_id', $siteId)
+            ->where('kind', $kind)
             ->get()->getRowArray()['v'] ?? 0) + 1;
 
         $now = gmdate('Y-m-d H:i:s');
@@ -77,7 +102,7 @@ class ExportService
             'user_id'     => $userId,
             'source_type' => 'user_template',
             'source_id'   => $siteId,
-            'kind'        => 'static',
+            'kind'        => $kind,
             'order_id'    => (int) $src['order_id'],
             'status'      => 'queued',
             'version'     => $version,
@@ -91,7 +116,7 @@ class ExportService
             ['export_id' => $id],
             'export:' . $id
         );
-        $this->audit($userId, 'export_queued', $id, ['site_id' => $siteId, 'version' => $version]);
+        $this->audit($userId, 'export_queued', $id, ['site_id' => $siteId, 'kind' => $kind, 'version' => $version]);
         return ['id' => $id];
     }
 

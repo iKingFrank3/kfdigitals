@@ -1,0 +1,13 @@
+# Standalone website export (template v1) — Apache configuration.
+# Pretty URLs: /about -> index.php?p=about
+
+RewriteEngine On
+
+# Block direct access to an in-docroot config.php if the host forces one.
+<FilesMatch "^config\.php$">
+    Require all denied
+</FilesMatch>
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([a-z0-9\-]+)/?$ index.php?p=$1 [L,QSA]

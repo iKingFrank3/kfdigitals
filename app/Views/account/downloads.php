@@ -28,7 +28,12 @@ $purposeLabel = ['website_package' => 'Website purchase', 'site_copy' => 'Websit
                 <div class="font-semibold"><?= esc($src['domain'] ?: $src['name']) ?></div>
                 <div class="text-xs text-gray-500"><?= esc($purposeLabel[$src['purpose']] ?? $src['purpose']) ?> · export rights retained even if hosting ends</div>
             </div>
-            <button class="reqExport px-4 py-2 rounded-xl gradient-accent text-sm font-semibold shrink-0" data-site="<?= (int) $src['site_id'] ?>">Export static site</button>
+            <div class="flex gap-2 shrink-0">
+                <button class="reqExport px-4 py-2 rounded-xl border border-white/15 text-sm font-semibold" data-site="<?= (int) $src['site_id'] ?>" data-kind="static">Static export</button>
+                <?php if ($src['purpose'] === 'website_package'): ?>
+                <button class="reqExport px-4 py-2 rounded-xl gradient-accent text-sm font-semibold" data-site="<?= (int) $src['site_id'] ?>" data-kind="php">PHP site export</button>
+                <?php endif; ?>
+            </div>
         </div>
         <?php endforeach; ?>
     </div>
@@ -36,14 +41,14 @@ $purposeLabel = ['website_package' => 'Website purchase', 'site_copy' => 'Websit
 
     <!-- What an export includes -->
     <div class="glass rounded-2xl p-5 mb-8">
-        <h2 class="font-bold text-sm mb-3">What a static export includes</h2>
+        <h2 class="font-bold text-sm mb-3">What an export includes</h2>
         <div class="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-gray-400">
             <div><i class="fas fa-check text-green-400 mr-1.5"></i>All pages, images, styling, SEO meta</div>
             <div><i class="fas fa-check text-green-400 mr-1.5"></i>robots.txt + sitemap.xml + deploy README</div>
-            <div><i class="fas fa-check text-green-400 mr-1.5"></i>Works on any static host — no KF dependency</div>
-            <div><i class="fas fa-times text-amber-400 mr-1.5"></i>Forms, booking, chat &amp; lead inbox need a backend</div>
+            <div><i class="fas fa-check text-green-400 mr-1.5"></i>Works without KF infrastructure — yours forever</div>
+            <div><i class="fas fa-check text-green-400 mr-1.5"></i>PHP export adds a working contact form + message inbox</div>
         </div>
-        <p class="text-[11px] text-gray-500 mt-3">A compatibility report ships inside every archive. Dynamic PHP/MySQL export is a separate package — ask us.</p>
+        <p class="text-[11px] text-gray-500 mt-3">A compatibility report ships inside every archive. PHP/MySQL export is included with outright website purchases — booking, chat and the KF lead inbox stay platform-only.</p>
     </div>
 
     <!-- History -->
@@ -87,7 +92,7 @@ $purposeLabel = ['website_package' => 'Website purchase', 'site_copy' => 'Websit
     document.querySelectorAll('.reqExport').forEach(function (b) {
         b.addEventListener('click', function () {
             b.disabled = true;
-            acctPost('downloads/request', { site_id: b.dataset.site }).then(function (r) {
+            acctPost('downloads/request', { site_id: b.dataset.site, kind: b.dataset.kind }).then(function (r) {
                 acctToast(r.message || '', r.success);
                 if (r.success) setTimeout(function () { location.reload(); }, 1500); else b.disabled = false;
             });

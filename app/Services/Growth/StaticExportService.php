@@ -31,8 +31,14 @@ class StaticExportService
         'lead_inbox' => false, 'badge' => false, 'plan' => 'export',
     ];
 
-    public function __construct(private readonly BaseConnection $db)
+    public function __construct(protected readonly BaseConnection $db)
     {
+    }
+
+    /** Kinds this builder produces — subclasses override. */
+    protected function supportsKind(string $kind): bool
+    {
+        return $kind === 'static';
     }
 
     /** Register as a growth:work job handler. */
@@ -61,7 +67,13 @@ class StaticExportService
         if (! $export) {
             return ['error' => 'export_missing'];
         }
-        if ($export['kind'] !== 'static') {
+        $kind = (string) ($export['kind'] ?? 'static');
+        // Kind dispatch: the shared export.generate handler lands here
+        // first — hand php rows to the dynamic builder.
+        if ($kind === 'php' && ! $this instanceof DynamicExportService) {
+            return (new DynamicExportService($this->db))->build($exportId);
+        }
+        if (! $this->supportsKind($kind)) {
             return ['error' => 'unsupported_kind'];
         }
         if ($export['status'] === 'ready' && ! empty($export['storage_path']) && is_file($export['storage_path'])) {
@@ -122,33 +134,14 @@ class StaticExportService
      * Render every concrete page + supporting files.
      * @return array{0: array<string,string>, 1: array}
      */
-    private function renderSite(array $site): array
+    protected function renderSite(array $site): array
     {
-        $manifest = \App\Templates\Manifest::load((string) $site['template_slug']);
-        $content  = json_decode((string) $site['content'], true) ?: [];
-        $content  = \App\Templates\Schema::stripDemo(
-            $content, \App\Templates\Manifest::preset((string) $site['template_slug'])
-        );
-
-        $renderer = new \App\Services\TemplateRenderer();
-        $report   = $this->compatReport($manifest, $site);
-        $files    = [];
-        $pages    = $this->enumeratePages($manifest, $content, (int) $site['user_id']);
-
-        $posts = $this->publishedPosts((int) $site['user_id']);
-        foreach ($pages as $path) {
-            $html = $renderer->render((string) $site['template_slug'], $content, 'live', $path, [
-                'base_url'    => '',
-                'features'    => self::EXPORT_FEATURES,
-                'page_params' => ['posts' => $posts],
-                'static_export' => true,
-            ]);
-            $files[$this->fileName($path)] = $this->rewrite($html, $files);
+        [$pageHtml, $assets, $manifest, $pages] = $this->renderPages($site, 'html');
+        $report = $this->compatReport($manifest, $site);
+        $files  = $assets;
+        foreach ($pageHtml as $path => $html) {
+            $files[$this->fileName($path)] = $html;
         }
-
-        // Shared stylesheet — the only framework asset pages reference.
-        $css = @file_get_contents(FCPATH . 'assets/templates/site.css');
-        $files['assets/site.css'] = $css !== false ? $css : '/* site.css unavailable at export time */';
 
         $files['robots.txt']  = "User-agent: *\nAllow: /\n";
         $files['sitemap.xml'] = $this->sitemap($pages, (string) ($site['domain'] ?? ''));
@@ -158,10 +151,47 @@ class StaticExportService
     }
 
     /**
+     * Render every page of a site to final markup.
+     * @return array{0: array<string,string>, 1: array<string,string>,
+     *               2: array, 3: array<int,string>}
+     *   [path => html], [assetName => payload], manifest, [page paths]
+     */
+    protected function renderPages(array $site, string $linkMode = 'html'): array
+    {
+        $manifest = \App\Templates\Manifest::load((string) $site['template_slug']);
+        $content  = json_decode((string) $site['content'], true) ?: [];
+        $content  = \App\Templates\Schema::stripDemo(
+            $content, \App\Templates\Manifest::preset((string) $site['template_slug'])
+        );
+
+        $renderer = new \App\Services\TemplateRenderer();
+        $files    = [];
+        $pages    = $this->enumeratePages($manifest, $content, (int) $site['user_id']);
+
+        $posts = $this->publishedPosts((int) $site['user_id']);
+        $out   = [];
+        foreach ($pages as $path) {
+            $html = $renderer->render((string) $site['template_slug'], $content, 'live', $path, [
+                'base_url'    => '',
+                'features'    => self::EXPORT_FEATURES,
+                'page_params' => ['posts' => $posts],
+                'static_export' => true,
+            ]);
+            $out[$path] = $this->rewrite($html, $files, $linkMode);
+        }
+
+        // Shared stylesheet — the only framework asset pages reference.
+        $css = @file_get_contents(FCPATH . 'assets/templates/site.css');
+        $files['assets/site.css'] = $css !== false ? $css : '/* site.css unavailable at export time */';
+
+        return [$out, $files, $manifest, $pages];
+    }
+
+    /**
      * All concrete page paths: static slugs + parameterized slugs expanded
      * from the owner's content (services items, blog posts).
      */
-    private function enumeratePages(array $manifest, array $content, int $userId): array
+    protected function enumeratePages(array $manifest, array $content, int $userId): array
     {
         $pages = [];
         foreach (($manifest['pages'] ?? []) as $slug => $def) {
@@ -190,7 +220,7 @@ class StaticExportService
         return array_values(array_unique($pages));
     }
 
-    private function publishedPosts(int $userId): array
+    protected function publishedPosts(int $userId): array
     {
         if (! $this->db->tableExists('blog_posts')) {
             return [];
@@ -201,12 +231,14 @@ class StaticExportService
     }
 
     /**
-     * Make markup host-independent: internal '/slug' → 'slug.html',
-     * '/' → 'index.html', framework asset + uploads paths → assets/.
-     * Returns the rewritten HTML; collects no files directly (assets are
-     * copied in a second pass by the caller via collectedLocalAssets()).
+     * Make markup host-independent: internal '/slug' → 'slug.html' in
+     * 'html' link mode (or left pretty in 'pretty' mode — the dynamic
+     * export's .htaccess resolves them), framework asset + uploads
+     * paths → assets/.
+     * Returns the rewritten HTML; collected uploads land in $files as
+     * 'fs://' payloads for the zip writer.
      */
-    private function rewrite(string $html, array &$files): string
+    protected function rewrite(string $html, array &$files, string $linkMode = 'html'): string
     {
         // Framework stylesheet → bundled copy.
         $html = preg_replace(
@@ -228,26 +260,29 @@ class StaticExportService
             },
             $html
         );
-        // Internal page links → local .html files.
-        $html = preg_replace_callback(
-            '#href=([\'"])/([a-z0-9\-_/]*)\1#i',
-            function ($m) {
-                $path = trim($m[2], '/');
-                return 'href=' . $m[1] . $this->fileName($path) . $m[1];
-            },
-            $html
-        );
+        // Internal page links → local .html files (static export only —
+        // the dynamic package keeps pretty '/slug' paths for mod_rewrite).
+        if ($linkMode === 'html') {
+            $html = preg_replace_callback(
+                '#href=([\'"])/([a-z0-9\-_/]*)\1#i',
+                function ($m) {
+                    $path = trim($m[2], '/');
+                    return 'href=' . $m[1] . $this->fileName($path) . $m[1];
+                },
+                $html
+            );
+        }
         return $html;
     }
 
-    private function fileName(string $path): string
+    protected function fileName(string $path): string
     {
         $path = trim($path, '/');
         return ($path === '' ? 'index' : str_replace('/', '-', $path)) . '.html';
     }
 
     /** Honest inventory of what static hosting can't do. */
-    private function compatReport(array $manifest, array $site): array
+    protected function compatReport(array $manifest, array $site): array
     {
         $report = [
             'generated_at' => gmdate('c'),
@@ -274,7 +309,7 @@ class StaticExportService
         return $report;
     }
 
-    private function sitemap(array $pages, string $domain): string
+    protected function sitemap(array $pages, string $domain): string
     {
         $base = $domain !== '' ? 'https://' . $domain : 'https://replace-with-your-domain.example';
         $xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
@@ -285,7 +320,7 @@ class StaticExportService
         return $xml . '</urlset>' . "\n";
     }
 
-    private function readme(array $site, array $report, array $pages): string
+    protected function readme(array $site, array $report, array $pages): string
     {
         $needs = array_map(
             static fn ($f) => '- ' . $f['feature'] . ' — ' . $f['detail'],
@@ -327,7 +362,7 @@ configured), robots.txt, sitemap.xml.
 MD;
     }
 
-    private function writeZip(array $files, int $userId, int $exportId): ?string
+    protected function writeZip(array $files, int $userId, int $exportId): ?string
     {
         $dir = WRITEPATH . 'exports' . DIRECTORY_SEPARATOR . $userId;
         if (! is_dir($dir) && ! mkdir($dir, 0700, true)) {
@@ -352,7 +387,7 @@ MD;
         return $path;
     }
 
-    private function audit(int $actorId, string $action, int $exportId, array $meta = []): void
+    protected function audit(int $actorId, string $action, int $exportId, array $meta = []): void
     {
         try {
             if (! $this->db->tableExists('staff_audit')) {
