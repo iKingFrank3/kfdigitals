@@ -53,6 +53,7 @@ if ($can('growth_orders.view')) {
     $nav[] = ['growth-leases', '/staff/growth/leases', 'fa-key', 'Leases'];
     $nav[] = ['growth-seo', '/staff/growth/seo', 'fa-magnifying-glass-chart', 'SEO'];
     $nav[] = ['growth-expansion', '/staff/growth/expansion', 'fa-arrow-trend-up', 'Expansion'];
+    $nav[] = ['growth-domains', '/staff/growth/domains', 'fa-earth-americas', 'Domains'];
 }
 if ($can('production.view_assigned')) {
     $nav[] = ['production', '/staff/production', 'fa-screwdriver-wrench', 'Production'];

@@ -53,8 +53,8 @@ $planRows = '';
 // Outcome-led line under each plan — buyers pick the address they want,
 // not an abstract tier name. Pro clearly says we register/connect the domain.
 $planOutcomes = [
-    'starter'  => 'Live instantly at a free kfdigitals.com web address.',
-    'business' => 'Your own branded subdomain — looks professional in links and search.',
+    'starter'  => 'Build free — publish on your own domain whenever you\'re ready.',
+    'business' => 'Your business on your own domain — connect one you own or let us help you buy it.',
     'pro'      => 'Your business on your own domain — we register and connect it for you.',
 ];
 $draftPlan = $draft['plan'] ?? \App\Services\SiteFeatures::planSlug($draft['hosting_tier'] ?? 'free');
@@ -62,7 +62,7 @@ foreach ($plans as $p) {
     $slugP   = esc($p['slug']);
     $sel     = $draftPlan === $p['slug'] ? 'checked' : '';
     $price   = $p['price_cents'] ? '$' . number_format($p['price_cents'] / 100, 0) . '/mo' : 'Free';
-    $address = ['path' => 'kfdigitals.com/<b>you</b>', 'subdomain' => '<b>you</b>.kfdigitals.com', 'domain' => '<b>you</b>.com'];
+    $address = ['path' => '<b>you</b>.com', 'subdomain' => '<b>you</b>.com', 'domain' => '<b>you</b>.com'];
     $outcome = esc($planOutcomes[$p['slug']] ?? $p['description']);
     $planRows .= "<label class='block glass-light rounded-xl p-4 cursor-pointer plan-card' data-tier='{$slugP}'>
         <div class='flex items-center gap-3'>
@@ -197,15 +197,19 @@ if (!empty($caps['testimonials']) || !empty($caps['why_choose_us'])) {
 
       <!-- STEP 6 (final): web address + add-ons — no fieldset, saved via /address on checkout -->
       <section class="step hidden" data-step="6">
-        <h2 class="text-xl font-bold mb-1">Pick your web address</h2>
-        <p class="text-sm text-gray-500 mb-4">Start free, upgrade anytime.</p>
+        <h2 class="text-xl font-bold mb-1">Pick your domain</h2>
+        <p class="text-sm text-gray-500 mb-4">Your site publishes on a domain you own — connect yours or we'll help you buy one.</p>
         <div class="space-y-3 mb-5">{$planRows}</div>
         <div id="addressPicker" class="mb-5">
-          <label class="field-label" id="addressLabel">Choose your page name</label>
+          <label class="field-label" id="addressLabel">Your domain</label>
           <div class="flex items-center gap-2">
-            <span class="text-gray-500 text-sm font-mono" id="addressPrefix">kfdigitals.com/</span>
-            <input name="web_address" id="webAddress" value="{$webAddr}" placeholder="yourbusiness" class="flex-1 font-mono">
+            <span class="text-gray-500 text-sm font-mono" id="addressPrefix"></span>
+            <input name="web_address" id="webAddress" value="{$webAddr}" placeholder="yourbusiness.com" class="flex-1 font-mono">
           </div>
+          <label class="flex items-center gap-2 mt-2 text-xs text-gray-400 cursor-pointer">
+            <input type="checkbox" id="domainAssist" class="w-3.5 h-3.5 accent-brand-500" style="width:auto">
+            I don't own this domain yet — help me buy it
+          </label>
           <div id="availNote" class="text-xs mt-1 h-4"></div>
         </div>
         <div class="field-label">Optional add-ons</div>
@@ -343,12 +347,10 @@ document.querySelector('.skipSave').onclick = () => showStep(5);
 document.querySelector('.skipExtras').onclick = () => showStep(6);
 
 // ---- step 7: tier + address ----
-const prefixes = {starter: 'kfdigitals.com/', business: '', pro: ''};
 document.querySelectorAll('input[name="tier"]').forEach(r => r.onchange = () => {
   const t = r.value;
-  document.getElementById('addressPrefix').textContent = prefixes[t] ?? '';
-  document.getElementById('addressLabel').textContent = t === 'pro' ? 'Your domain' : 'Choose your page name';
-  document.getElementById('webAddress').placeholder = t === 'pro' ? 'yourbusiness.com' : 'yourbusiness';
+  document.getElementById('addressLabel').textContent = 'Your domain';
+  document.getElementById('webAddress').placeholder = 'yourbusiness.com';
   track('plan_selected', {tier: t});
   refreshQuote();
 });
@@ -380,23 +382,16 @@ const _showStep = showStep;
 showStep = function (n) { _showStep(n); if (n === TOTAL) refreshQuote(); };
 let availTimer;
 document.getElementById('webAddress').addEventListener('input', e => {
-  clearTimeout(availTimer);
-  const v = e.target.value.trim();
-  const note = document.getElementById('availNote');
-  const tier = document.querySelector('input[name="tier"]:checked')?.value || 'starter';
-  if (tier === 'pro') { note.textContent = ''; return; }
-  if (v.length < 3) { note.textContent = ''; return; }
-  availTimer = setTimeout(async () => {
-    const r = await fetch('/create/' + CODE + '/check/' + encodeURIComponent(v)).then(x => x.json());
-    note.textContent = r.available ? '✓ available' : '✗ taken — try another';
-    note.className = 'text-xs mt-1 h-4 ' + (r.available ? 'text-green-400' : 'text-red-400');
-  }, 350);
+  const v = e.target.value.trim(), note = document.getElementById('availNote');
+  note.textContent = v === '' || /^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/i.test(v) ? '' : 'Enter a full domain like yourbusiness.com';
+  note.className = 'text-xs mt-1 h-4 text-red-400';
 });
 document.getElementById('toCheckout').onclick = async () => {
   const tier = document.querySelector('input[name="tier"]:checked')?.value || 'starter';
   const address = document.getElementById('webAddress').value.trim();
   const addons = [...document.querySelectorAll('input[name="addons[]"]:checked')].map(a => a.value);
-  const r = await post('address', {tier, address, 'addons[]': addons});
+  const assist = document.getElementById('domainAssist')?.checked ? 'assist' : '';
+  const r = await post('address', {tier, address, domain_source: assist, 'addons[]': addons});
   if (r.success) { allowLeave = true; location.href = r.checkout; }
   else { const n = document.getElementById('availNote'); n.textContent = r.message; n.className = 'text-xs mt-1 h-4 text-red-400'; }
 };

@@ -87,14 +87,16 @@ class GrowthCheckoutController extends BaseController
         // asset_lease, site_copy (P7), managed_seo subscriptions (P8).
         // managed_seo is bound to the logged-in buyer like exclusive offers
         // — the subscription entitles the buyer's own site.
-        if (! in_array($offer['purpose'], ['website_package', 'exclusive_lead', 'asset_lease', 'site_copy', 'managed_seo'], true)) {
+        if (! in_array($offer['purpose'], ['website_package', 'exclusive_lead', 'asset_lease', 'site_copy', 'managed_seo',
+                                          'domain_registration', 'domain_transfer', 'domain_connect', 'hosting_package'], true)) {
             return $this->response->setStatusCode(422)->setBody('This offer type is not yet purchasable');
         }
 
         // Exclusive-lead and asset-lease offers are bound to a specific
         // provider account — a stranger holding the link must not be able
         // to pay them. Website packages/copies stay open (links forwarded).
-        if (in_array($offer['purpose'], ['exclusive_lead', 'asset_lease', 'managed_seo'], true)) {
+        if (in_array($offer['purpose'], ['exclusive_lead', 'asset_lease', 'managed_seo',
+                                        'domain_registration', 'domain_transfer', 'domain_connect', 'hosting_package'], true)) {
             $boundUser = (int) ($offer['buyer_user_id'] ?? 0);
             if ($boundUser > 0 && $boundUser !== (int) ($_SESSION['user']['id'] ?? 0)) {
                 return $this->response->setStatusCode(403)->setBody('This offer is bound to a specific buyer account');

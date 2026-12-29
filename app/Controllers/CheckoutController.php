@@ -700,10 +700,13 @@ class CheckoutController extends BaseController
         // Stand up the web address — same docroot+symlink method as
         // new.kfdigitals.com. Queues to `domains:process` when uapi/exec
         // is unavailable; never blocks or fails the checkout.
-        if ($tier !== 'free' && $domain) {
+        // T2.2: a real domain (address_kind='domain') attaches on ANY plan
+        // — the tier no longer gates domain provisioning, only kfdigitals
+        // subdomain issuance does.
+        if ($domain && ($tier !== 'free' || DraftModel::isCustomDomain($draft))) {
             try {
                 (new \App\Services\DomainProvisioner($this->db))
-                    ->provisionAddress($userId, $tier, $domain);
+                    ->provisionAddress($userId, DraftModel::isCustomDomain($draft) ? 'premium' : $tier, $domain);
             } catch (\Throwable $e) {
                 log_message('error', 'Address provisioning failed :: ' . $e->getMessage());
             }

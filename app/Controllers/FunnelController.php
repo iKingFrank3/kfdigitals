@@ -337,15 +337,17 @@ class FunnelController extends BaseController
         $address = strtolower(trim((string) $this->request->getPost('address')));
         $addons  = (array) $this->request->getPost('addons');
 
-        if (! in_array($tier, ['free', 'pro', 'premium'], true)) {
-            return $this->fail('Choose a hosting plan', 422);
+        // T2.2: no new kfdigitals.com customer addresses — publishing
+        // requires a real domain (premium = own domain tier).
+        if ($tier !== 'premium') {
+            return $this->fail('Publishing requires your own domain — choose the domain plan and enter yourbusiness.com', 422);
         }
-        if ($tier !== 'premium' && ! $this->usernameAvailable($address)) {
-            return $this->fail('That address is not available', 409);
-        }
-        if ($tier === 'premium' && ! preg_match('/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/', $address)) {
+        if (! preg_match('/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/', $address)) {
             return $this->fail('Enter a valid domain (e.g. yourbusiness.com)', 422);
         }
+        $domainSource = (string) $this->request->getPost('domain_source');
+        $this->createDomainRequest($address, $domainSource === 'assist' ? 'assist' : 'connect', $draft);
+        $this->drafts->update($draft['id'], ['address_kind' => 'domain']);
 
         $valid = array_intersect($addons, array_keys((new PricingService())->addons()));
         $this->drafts->update($draft['id'], [
@@ -618,9 +620,14 @@ class FunnelController extends BaseController
 
         // Address rules follow the plan's address type — except Business,
         // which also accepts a buyer-owned domain (address_mode=domain).
-        $addressType = (string) ($planRow['address_type'] ?? 'path');
-        $isDomain    = $addressType === 'domain'
-            || ($addressType === 'subdomain' && $addrMode === 'domain');
+        $addressType  = (string) ($planRow['address_type'] ?? 'path');
+        $domainSource = (string) $this->request->getPost('domain_source'); // 'mine' | 'assist'
+        // T2.2: no new kfdigitals.com customer addresses — every plan
+        // publishes on a real domain. 'assist' = customer wants us to
+        // help register the entered domain (staff fulfillment task).
+        $isDomain = $addressType === 'domain'
+            || in_array($addrMode, ['domain', 'assist'], true)
+            || $domainSource !== '';
         $address = strtolower(preg_replace(
             $isDomain ? '/[^a-z0-9.\-]/' : '/[^a-z0-9\-]/', '', $address
         ));
@@ -629,21 +636,15 @@ class FunnelController extends BaseController
             if ($address !== '' && ! preg_match('/^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/', $address)) {
                 return $this->fail('Enter a valid domain (e.g. yourbusiness.com)', 422);
             }
-            // Pro registers the domain later, so blank is fine there; a
-            // Business buyer who chose "my own domain" must actually give one.
-            if ($address === '' && ! $persist && $addressType === 'subdomain') {
-                return $this->fail('Enter the domain you own (e.g. yourbusiness.com)', 422);
+            if ($address === '' && ! $persist && $addressType !== 'domain') {
+                return $this->fail('Enter a domain (e.g. yourbusiness.com)', 422);
             }
-        } elseif ($address === '') {
-            if (! $persist) {
-                return $this->fail('Pick a web address for your site', 422);
+            if ($address !== '' && ! $persist) {
+                $this->createDomainRequest($address, $domainSource === 'assist' ? 'assist' : 'connect', $draft);
             }
         } else {
-            if (! preg_match('/^[a-z0-9][a-z0-9\-]{2,30}$/', $address)) {
-                return $this->fail('Web address: 3–31 characters, letters, numbers and dashes only', 422);
-            }
-            if (! $this->usernameAvailable($address)) {
-                return $this->fail('That address is not available', 409);
+            if (! $persist) {
+                return $this->fail('Publishing requires your own domain — enter yourbusiness.com, or choose a plan where we register it for you', 422);
             }
         }
 
@@ -653,6 +654,7 @@ class FunnelController extends BaseController
 
         $this->drafts->setSelection((int) $draft['id'], $plan, $cycle, $valid);
         $legacyTier = ['starter' => 'free', 'business' => 'pro', 'pro' => 'premium'][$plan] ?? 'free';
+        $this->drafts->update((int) $draft['id'], ['address_kind' => $isDomain ? 'domain' : 'path']);
 
         // Soft-save (persist=1): restore-on-refresh only — no checkout state.
         if ($persist) {
@@ -1004,6 +1006,26 @@ class FunnelController extends BaseController
         }
         return $this->db->table('users')->where('username', $username)->countAllResults() === 0
             && $this->db->table('leads')->where('username', $username)->countAllResults() === 0;
+    }
+
+    /**
+     * Queue a manual domain request (assist = help me buy, connect = I
+     * own it) when the growth domain tables exist. Never blocks the
+     * builder flow — staff fulfillment is a courtesy, not a gate.
+     */
+    private function createDomainRequest(string $host, string $kind, array $draft): void
+    {
+        try {
+            if (! $this->db->tableExists('growth_domains')) {
+                return;
+            }
+            (new \App\Services\Growth\DomainService($this->db))->requestDomain(
+                $host, $kind, null, null,
+                ['draft_code' => (string) ($draft['code'] ?? ''), 'source' => 'diy_builder']
+            );
+        } catch (\Throwable $e) {
+            log_message('error', 'createDomainRequest: ' . $e->getMessage());
+        }
     }
 
     private function findTemplate(string $slug): ?array

@@ -968,3 +968,18 @@ Budgets: `id`, `scope_type` ENUM(company, market, asset), `scope_id` NULL (compa
 
 ## S1.11 Work-queue justification note
 `production_tasks` remains customer-site-build-specific (unique(user_id, draft_id), fixed build statuses) and is not reused for growth work; `growth_work_items` is the dedicated queue reusing capabilities/assignment/audit patterns.
+
+## S2.1 `growth_domains`
+`id` BIGINT UNSIGNED, `host` VARCHAR(253) unique, `owner_type` ENUM(customer, kf_transferable, kf_retained), `user_id` NULL FK users, `registrant` ENUM(customer, kf) DEFAULT customer, `delegated_mgmt` TINYINT(1) DEFAULT 0, `registrar_ref` VARCHAR(120) NULL, `status` ENUM(pending, active, transfer_pending, transferred, expired, released), `renewal_due_at` DATE NULL, `order_id` NULL FK growth_orders, `notes` VARCHAR(500) NULL, `created_at`, `updated_at`. owner_type can never be kf_transferable for any host matching a market-asset claim or kfdigitals.com suffix — service-level guard + CHECK against NULL order requirement for retained.
+
+## S2.2 `domain_fulfillment_tasks`
+`id` BIGINT UNSIGNED, `domain_id` FK growth_domains, `kind` ENUM(register, transfer, connect, assist, renew, release), `status` ENUM(open, in_progress, done, blocked, cancelled), `assigned_to` NULL FK users, `payload_json` NULL, `resolution_json` NULL, `created_at`, `updated_at`. Manual staff fulfillment; registrar APIs automate these rows later.
+
+## S2.3 `website_exports`
+`id` BIGINT UNSIGNED, `user_id` FK users, `source_type` ENUM(user_template, site_copy), `source_id` BIGINT UNSIGNED, `kind` ENUM(static, php), `order_id` NULL FK growth_orders, `compat_report_json` LONGTEXT NULL, `status` ENUM(queued, building, ready, failed, expired), `storage_path` VARCHAR(500) NULL, `sha256` CHAR(64) NULL, `size_bytes` BIGINT UNSIGNED NULL, `version` INT DEFAULT 1, `expires_at` DATETIME NULL, `downloaded_at` NULL, `created_at`, `updated_at`.
+
+## S2.4 `hosting_entitlements`
+`id` BIGINT UNSIGNED, `user_id` FK users, `site_id` BIGINT UNSIGNED NULL, `package` VARCHAR(60), `order_id` NULL FK growth_orders, `comp_until` DATETIME NULL (promo comp end; domain-purchase bundle sets +3 months), `status` ENUM(active, cancelled, expired), `cancelled_at` NULL, `created_at`, `updated_at`. Cancellation never revokes website ownership or export eligibility.
+
+## S2.5 Enum additions
+`growth_jobs.job_type` gains `export.generate`. New offer purposes (staff-issued): `domain_registration`, `domain_transfer`, `domain_connect`, `hosting_package`. `domain_requests` unchanged — DNS attach queue, not commercial registry.

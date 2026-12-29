@@ -205,9 +205,9 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
           </div>
 
           <label class="cb-label">Your web address</label>
-          <div class="cb-amode" id="cbAMode" hidden>
-            <button type="button" data-am="sub" class="on">yourname.kfdigitals.com</button>
-            <button type="button" data-am="domain">I have my own domain</button>
+          <div class="cb-amode" id="cbAMode">
+            <button type="button" data-am="domain" class="on">I have my own domain</button>
+            <button type="button" data-am="assist">Help me buy one</button>
           </div>
           <div class="cb-addr">
             <span class="pre" id="cbAddrPre"></span>
@@ -485,7 +485,7 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
   }
 
   // ---- launch step ------------------------------------------------------------
-  var planAddrType = 'path', addrMode = 'sub', addrT = null, persistT = null;
+  var planAddrType = 'path', addrMode = 'domain', addrT = null, persistT = null;
   var addrInput = document.getElementById('cbAddr');
   var addrPre   = document.getElementById('cbAddrPre');
   var addrSuf   = document.getElementById('cbAddrSuf');
@@ -496,7 +496,9 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
 
   function hideErr(el) { el.style.display = 'none'; el.textContent = ''; }
   function inDomainMode() {
-    return planAddrType === 'domain' || (planAddrType === 'subdomain' && addrMode === 'domain');
+    // T2.2: no new *.kfdigitals.com customer addresses — every plan
+    // publishes on a real domain (mine, or assisted purchase).
+    return true;
   }
   /** dfy-domain is bundled with Pro — flip its card price to "Included". */
   function syncSvcLabels() {
@@ -511,22 +513,21 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
     var el = document.querySelector('.cb-plan[data-plan="' + plan + '"]');
     planAddrType = el ? (el.getAttribute('data-addr') || 'path') : 'path';
     var dom = inDomainMode();
-    addrModeEl.hidden = planAddrType !== 'subdomain';
     addrModeEl.querySelectorAll('button').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-am') === addrMode);
     });
-    addrPre.textContent = planAddrType === 'path' ? HOST + '/' : '';
-    addrSuf.textContent = (!dom && planAddrType === 'subdomain') ? '.' + HOST : '';
-    addrInput.placeholder = dom ? 'yourbusiness.com' : 'yourbusiness';
+    addrPre.textContent = '';
+    addrSuf.textContent = '';
+    addrInput.placeholder = 'yourbusiness.com';
     addrHint.textContent =
-      planAddrType === 'path' ? 'Customers find you at ' + HOST + '/yourname.' :
+      addrMode === 'assist' ? 'Enter the domain you want — we\'ll check it and help you buy it.' :
       planAddrType === 'domain' ? 'We register it for you — leave blank if undecided.' :
-      dom ? 'Enter the domain you already own.' : '';
+      'Enter the domain you already own — we\'ll connect it.';
     checkAddress();
   }
   // Launch-gate: an invalid (non-empty) address disables "Go to checkout".
   var addrBad = false;
-  var savedAddr = { sub: '', domain: '' };
+  var savedAddr = { domain: '', assist: '' };
   function updateLaunchBtn() {
     if (steps[i] && steps[i].getAttribute('data-key') === 'launch') {
       document.getElementById('cbNext').disabled = addrBad;
@@ -537,31 +538,11 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
     addrStat.className = 'cb-addrstat';
     addrBad = false;
     if (v === '') { addrStat.textContent = ''; updateLaunchBtn(); return; }
-    if (inDomainMode()) {
-      var ok = /^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/.test(v);
-      addrStat.textContent = ok ? 'Looks like a valid domain' : 'Enter a full domain like yourbusiness.com';
-      addrStat.classList.add(ok ? 'ok' : 'bad');
-      addrBad = !ok;
-      updateLaunchBtn();
-      return;
-    }
-    if (!/^[a-z0-9][a-z0-9\-]{2,30}$/.test(v)) {
-      addrStat.textContent = '3\u201331 characters: letters, numbers and dashes only';
-      addrStat.classList.add('bad');
-      addrBad = true;
-      updateLaunchBtn();
-      return;
-    }
-    addrStat.textContent = 'Checking\u2026';
-    fetch('/create/' + CODE + '/check/' + encodeURIComponent(v))
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (addrInput.value.trim() !== v) return; // typed more while waiting
-        addrStat.textContent = j.available ? '\u2713 Available' : 'Taken \u2014 try another';
-        addrStat.className = 'cb-addrstat ' + (j.available ? 'ok' : 'bad');
-        addrBad = !j.available;
-        updateLaunchBtn();
-      }).catch(function () { addrStat.textContent = ''; updateLaunchBtn(); });
+    var ok = /^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/.test(v);
+    addrStat.textContent = ok ? 'Looks like a valid domain' : 'Enter a full domain like yourbusiness.com';
+    addrStat.classList.add(ok ? 'ok' : 'bad');
+    addrBad = !ok;
+    updateLaunchBtn();
   }
   addrModeEl.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -639,6 +620,7 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
       fd.append('plan', plan); fd.append('billing_cycle', cycle);
       fd.append('address', addrInput.value.trim());
       fd.append('address_mode', addrMode);
+      fd.append('domain_source', addrMode);
       document.querySelectorAll('.cb-svcck:checked').forEach(function (c) { fd.append('services[]', c.value); });
       fetch('/create/' + CODE + '/address', { method: 'POST', body: fd }).catch(function () {});
     }, 600);
@@ -772,6 +754,7 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
     var fd = withCsrf(new FormData());
     fd.append('plan', plan); fd.append('billing_cycle', cycle); fd.append('address', addr);
     fd.append('address_mode', addrMode);
+    fd.append('domain_source', addrMode);
     document.querySelectorAll('.cb-svcck:checked').forEach(function (c) { fd.append('services[]', c.value); });
     fetch('/create/' + CODE + '/address', { method: 'POST', body: fd })
       .then(function (r) { return r.json(); })

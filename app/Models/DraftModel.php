@@ -125,6 +125,9 @@ class DraftModel extends Model
      */
     public static function isCustomDomain(array $draft): bool
     {
+        if (($draft['address_kind'] ?? null) === 'domain') {
+            return true;
+        }
         $tier = (string) ($draft['hosting_tier'] ?? 'free');
         if ($tier === 'premium') {
             return true;

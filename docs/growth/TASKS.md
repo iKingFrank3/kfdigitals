@@ -196,3 +196,9 @@ Monetization recommendations (review-only, never auto-applied) + market expansio
 
 ## T1.8 Business milestones acceptance
 `business_milestones` dashboard reviewed at each gate; commercial-expansion gates reference milestone state; technical work never blocked by milestone state. 
+
+## T2.1 Domain & website ownership expansion (2026-12-29, owner-approved)
+Adds new phases 8.6–8.9. Domain products (connect existing / assisted purchase / new registration / approved transfer of independently-registered KF domains), independent website purchase with export rights, static-first export engine, hosting decoupled from website ownership, managed SEO for externally-hosted sites. Customer is preferred registrant; KF gets delegated management access. kfdigitals.com and all KF market-asset subdomains are never sellable/transferable. Existing customer subdomains are grandfathered; new DIY sites must connect or buy a domain to publish. Domain purchases bundle 3 months of comp hosting. Registrar work is staff-manual first; `domain_fulfillment_tasks` designed for later API automation.
+
+## T2.2 DIY address policy change
+`/create/{code}/address` no longer issues new free `*.kfdigitals.com` customer addresses. Publishing requires a connected or purchased domain; previews remain unlisted/noindex. Existing provisioned addresses keep resolving indefinitely (no forced migration). Marketing copy updated when the flow ships.

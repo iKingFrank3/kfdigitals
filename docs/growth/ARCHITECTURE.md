@@ -226,3 +226,12 @@ Complete journey: research/prospecting → personalized preview → reports → 
 
 ## A1.11 Documentation authority (refinement R5)
 The v1 contract set is the versioned historical baseline. This document plus active `SCHEMA.md`/`TASKS.md` are the maintained contracts, updated at each gate. Rollout documentation and deviation logs supplement — never replace — these contracts.
+
+## A2.1 Ownership expansion rights taxonomy (2026-12-29)
+Offers must distinguish: domain registration rights, website ownership/perpetual usage rights, nonexclusive reusable template rights, third-party asset licensing, hosting subscriptions, managed-SEO subscriptions, temporary rental rights, export eligibility, and post-deployment maintenance responsibilities. Website ownership and export rights survive hosting cancellation; rentals never confer export rights without a separate copy purchase. KF retains the platform, templates, infrastructure, market assets, research, and automation.
+
+## A2.2 Export trust boundary
+Static exports render the customer's own site content through the existing renderer into portable files — no backend, no credentials. Dynamic exports use maintained, versioned, tested standalone templates and never emit the SaaS app, staff/billing surfaces, other tenants' data, credentials, or consumer lead records. Exports run on the durable job queue into private storage with HMAC-signed time-limited download links.
+
+## A2.3 Domain boundary
+Commercial domain ops (register/transfer/connect/assist) are staff-fulfilled tasks over the `growth_domains` registry; `DomainProvisioner` remains the DNS attach layer. `kf_retained` and market-asset hosts are structurally non-transferable. Registrar APIs are a later adapter behind the same task queue.

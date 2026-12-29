@@ -43,6 +43,18 @@
 | O10 | Business-validation milestones govern commercial expansion, never block technical work | 1 schema, 9 dash | ✅ business_milestones live: computable metrics evaluate from real rows, human verify() opens gates, expansion acceptance refused without verified 'expansion_ready' gate (GrowthExpansionTest 6t green); staff dashboard at /staff/growth/expansion |
 | O11 | Rollout docs + conformance matrix + assumptions/deviations maintained | all | 🔨 this document set |
 
+## B2. Domain & website ownership expansion (T2, 2026-12-29)
+
+| # | Requirement | Phase | Status |
+|---|---|---|---|
+| X1 | Domain products: connect / assisted purchase / new registration / approved transfer of independently-registered KF domains; customer preferred registrant + delegated KF mgmt; staff-manual first, API-ready tasks | 8.6 | ✅ `growth_domains` registry (owner_type incl. kf_transferable/kf_retained, registrant=customer, delegated_mgmt) + `domain_fulfillment_tasks` queue + DomainService; staff /staff/growth/domains (list-transferable, complete/block tasks); GrowthDomainsTest 7t/41a green |
+| X2 | kfdigitals.com + all KF market-asset subdomains never sellable/transferable | 8.6 | ✅ `isRetainedHost` blocks *.kfdigitals.com AND any host_claims market_asset label — tested against a real claimed asset host |
+| X3 | No new free kfdigitals.com customer addresses; DIY publish requires connected/purchased domain; grandfather existing | 8.6 | ✅ saveEngineSelection + saveAddress (legacy) enforce domain on every plan; `site_drafts.address_kind` distinguishes domain drafts from grandfathered paths; DomainProvisioner attaches domains on any tier (free-tier premium-attach path); previews stay unlisted/noindex |
+| X4 | Domain purchase bundles 3 months comp hosting; hosting independent of website ownership | 8.6 | ✅ `hosting_package` + `domain_registration` offer purposes; paid domain_registration creates registry row + register task + `hosting_entitlements` comp_until=+3mo (GrowthDomainsTest); standalone hosting_package grants entitlement w/o comp |
+| X5 | Independent website purchase w/ export rights (static first, dynamic later); exports survive hosting cancel; leases never confer export | 8.7/8.9 | 🔨 `website_exports` schema (kind/compat_report/sha256/expiry) landed; StaticExportService + account downloads section pending |
+| X6 | Managed SEO independent of KF hosting; external = recommendations + authorized connections, no assumed modify rights | 8.8 | 🔨 managed_seo exists for KF-hosted targets; external mode pending |
+| X7 | Export trust boundary: no SaaS app/prod DB/research/staff/billing/credentials/other tenants/leads; versioned standalone templates only | 8.7–8.9 | 🔨 boundary documented (A2.2); enforcement lands with StaticExportService |
+
 ## C. Refinement rows (R1–R5)
 
 | # | Requirement | Phase | Status |

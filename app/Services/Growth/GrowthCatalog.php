@@ -100,7 +100,8 @@ class GrowthCatalog
     public function issueOffer(array $params, array $facts): array
     {
         $purpose = (string) ($params['purpose'] ?? '');
-        $allowed = ['website_package', 'site_copy', 'asset_lease', 'exclusive_lead', 'managed_seo'];
+        $allowed = ['website_package', 'site_copy', 'asset_lease', 'exclusive_lead', 'managed_seo',
+                    'domain_registration', 'domain_transfer', 'domain_connect', 'hosting_package'];
         if (! in_array($purpose, $allowed, true)) {
             throw new \InvalidArgumentException('unknown offer purpose');
         }

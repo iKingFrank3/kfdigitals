@@ -605,6 +605,12 @@ class GrowthOrderService
             case 'managed_seo':
                 (new ManagedSeoFulfillment($this->db))->fulfillPaidOrder($order, $offer);
                 break;
+            case 'domain_registration':
+            case 'domain_transfer':
+            case 'domain_connect':
+            case 'hosting_package':
+                (new DomainFulfillment($this->db))->fulfillPaidOrder($order, $offer);
+                break;
             default:
                 // Unknown purpose on a paid order — park for staff review
                 // rather than silently accepting money without fulfillment.

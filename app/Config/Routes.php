@@ -407,6 +407,11 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/expansion/milestones/(:segment)/verify',  'Staff\GrowthExpansionController::verifyMilestone/$1',       ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/expansion/recs/(:num)/(:segment)',        'Staff\GrowthExpansionController::recReview/$1/$2',          ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/expansion/suggestions/(:num)/(:segment)', 'Staff\GrowthExpansionController::suggestionReview/$1/$2',   ['filter' => 'staff:cap,growth_orders.manage']);
+    // ---- Growth domains (Phase 8.6 — T2) ----
+    $routes->get('growth/domains',                              'Staff\GrowthDomainsController::index',                ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/domains/tasks/(:num)/complete',       'Staff\GrowthDomainsController::complete/$1',          ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/domains/tasks/(:num)/block',          'Staff\GrowthDomainsController::block/$1',             ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/domains/transferable',                'Staff\GrowthDomainsController::listTransfer',         ['filter' => 'staff:cap,growth_orders.manage']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');
