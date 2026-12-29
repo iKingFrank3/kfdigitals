@@ -213,6 +213,7 @@ $routes->group('account', static function (RouteCollection $routes) {
     $routes->post('plan/quote',              'Account\BillingController::quote');
     $routes->post('plan/change',             'Account\BillingController::change');
     $routes->post('plan/cancel',             'Account\BillingController::cancel');
+    $routes->post('plan/hosting/cancel',     'Account\BillingController::cancelHosting');
     $routes->post('plan/resume',             'Account\BillingController::resume');
     $routes->post('billing-portal',          'Account\BillingController::billingPortal');
     $routes->post('services/checkout',       'Account\BillingController::serviceCheckout');

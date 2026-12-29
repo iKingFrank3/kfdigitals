@@ -26,8 +26,26 @@ class ManagedSeoFulfillment
 
     public function fulfillPaidOrder(array $order, array $offer): void
     {
-        $snapshot = json_decode((string) ($offer['snapshot'] ?? ''), true) ?: [];
-        $siteId   = (int) ($snapshot['facts']['site_id'] ?? 0);
+        $snapshot    = json_decode((string) ($offer['snapshot'] ?? ''), true) ?: [];
+        $siteId      = (int) ($snapshot['facts']['site_id'] ?? 0);
+        $externalUrl = trim((string) ($snapshot['facts']['external_url'] ?? ''));
+
+        // P8.8: externally-hosted managed SEO — measurement + advisory
+        // only; no site binding, no publish rights.
+        if ($externalUrl !== '') {
+            $seo = new SeoService($this->db);
+            $res = $seo->enableExternalTarget($externalUrl,
+                $order['buyer_user_id'] ? (int) $order['buyer_user_id'] : null);
+            if (! $res['ok']) {
+                throw new \RuntimeException('external seo target enable failed: ' . $res['error']);
+            }
+            $this->db->table('growth_orders')->where('id', (int) $order['id'])->update([
+                'status'       => 'fulfilled',
+                'fulfilled_at' => gmdate('Y-m-d H:i:s'),
+                'updated_at'   => gmdate('Y-m-d H:i:s'),
+            ]);
+            return;
+        }
 
         if ($siteId <= 0 && ! empty($order['buyer_user_id'])) {
             // Buyer with exactly one site — unambiguous.

@@ -288,7 +288,7 @@ class GrowthSeoTest extends CIUnitTestCase
     }
 
     /** Issue + pay a managed_seo offer via the real webhook path. */
-    private function payManagedSeoOrder(int $siteId, int $buyerUserId): array
+    private function payManagedSeoOrder(int $siteId, int $buyerUserId, ?array $facts = null): array
     {
         $catalog = new GrowthCatalog($this->dbx);
         $issued  = $catalog->issueOffer([
@@ -296,7 +296,7 @@ class GrowthSeoTest extends CIUnitTestCase
             'amount_cents'     => 9900,
             'buyer_user_id'    => $buyerUserId,
             'legal_version_id' => $this->legalVersionId,
-        ], ['site_id' => $siteId]);
+        ], $facts ?? ['site_id' => $siteId]);
         $offer = $this->dbx->table('growth_offers')->where('id', (int) $issued['offer_id'])->get()->getRowArray();
         $this->assertNotNull($offer);
         $this->offerIds[] = (int) $offer['id'];
@@ -721,5 +721,93 @@ class GrowthSeoTest extends CIUnitTestCase
         $this->assertStringContainsString("\$isSubscription ? 'subscription' : 'payment'", $src);
         $this->assertStringContainsString("\$priceData['recurring'] = ['interval' => 'month']", $src);
         $this->assertStringContainsString('subscription_data', $src);
+    }
+    // ------------------------------------------------------ P8.8 external --
+
+    public function testExternalSeoTargetIsAdvisoryOnly(): void
+    {
+        $seo = new SeoService($this->dbx);
+        $url = 'https://external-' . strtolower(str_replace('-', '', $this->runKey)) . '.example.com';
+
+        $r = $seo->enableExternalTarget($url, $this->staffUserId);
+        $this->assertTrue($r['ok'], json_encode($r));
+        $targetId = (int) $r['target_id'];
+        $target = $this->dbx->table('seo_targets')->where('id', $targetId)->get()->getRowArray();
+        $this->assertSame('active', $target['status']);
+        $this->assertSame(0, (int) $target['automation_enabled'], 'external targets can never autopublish');
+        $this->assertSame('customer', $seo->servingModeForTarget($target));
+
+        // Invalid + retained hosts refused; re-enable idempotent.
+        $this->assertSame('invalid_url', $seo->enableExternalTarget('not a url')['error']);
+        $this->assertSame('retained_host', $seo->enableExternalTarget('https://x.kfdigitals.com')['error']);
+        $this->assertSame($targetId, $seo->enableExternalTarget($url)['target_id']);
+
+        // No publish rights — automation refused structurally.
+        $this->assertSame('external_target',
+            $seo->acceptAutomation($targetId, $this->staffUserId)['error']);
+
+        // A staff-snapshotted base revision allows advisory proposals.
+        $this->dbx->table('seo_page_versions')->insert([
+            'target_id' => $targetId, 'lease_id' => null, 'scope' => 'customer',
+            'revision' => 1, 'template_id' => 1,
+            'content' => json_encode(['seo' => ['title' => 'External Site']]),
+            'content_hash' => hash('sha256', 'ext'), 'based_on_id' => null,
+            'reason' => 'manual', 'created_by' => $this->staffUserId,
+            'created_at' => gmdate('Y-m-d H:i:s'),
+        ]);
+        $registry = new MarketRegistry($this->dbx);
+        $market   = $registry->register('ext kw mkt ' . $this->runKey, 'city', ['city' => 'Testville', 'state' => 'TX']);
+        $this->marketIds[] = (int) $market['id'];
+        $kwId = $this->makeKeyword((int) $market['id'], 'ext kw', 'high');
+        $this->dbx->table('seo_keyword_targets')->insert([
+            'target_id' => $targetId, 'keyword_id' => $kwId,
+            'page_path' => '/', 'page_path_hash' => hash('sha256', '/'),
+            'geo_key' => 'ext', 'geo_hash' => hash('sha256', 'ext'), 'device' => 'mobile',
+            'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s'),
+        ]);
+        $ktId = (int) $this->dbx->insertID();
+
+        $recs = new SeoRecommendationService($this->dbx);
+        $prop = $recs->propose($targetId, ['set' => ['seo.title' => 'Better Title']],
+            'external advisory', ['e:1'], [$ktId]);
+        $this->assertTrue($prop['ok'], 'advisory proposals work: ' . json_encode($prop));
+        $this->assertTrue($recs->approve((int) $prop['id'], $this->staffUserId)['ok']);
+
+        // The recommendation is the deliverable — apply() must refuse.
+        $applied = $recs->apply((int) $prop['id'], $this->staffUserId);
+        $this->assertFalse($applied['ok']);
+        $this->assertSame('external_target', $applied['error'],
+            'external targets never get CAS-published');
+
+        $this->dbx->table('seo_recommendations')->where('target_id', $targetId)->delete();
+        $this->dbx->table('seo_keyword_targets')->where('target_id', $targetId)->delete();
+        $this->dbx->table('seo_page_versions')->where('target_id', $targetId)->delete();
+        $this->dbx->table('seo_targets')->where('id', $targetId)->delete();
+    }
+
+    public function testExternalSeoOrderLifecycle(): void
+    {
+        $buyer = $this->makeUser('extseo');
+        $url   = 'https://client-' . strtolower(str_replace('-', '', $this->runKey)) . '.example.com';
+
+        $paid = $this->payManagedSeoOrder(0, $buyer, ['external_url' => $url]);
+        $this->assertSame('fulfilled', $paid['order']['status'], json_encode($paid['order']));
+
+        $target = (new SeoService($this->dbx))->targetForExternal($url);
+        $this->assertNotNull($target, 'external order must create the external target');
+        $this->assertSame('active', $target['status']);
+
+        // Subscription end pauses the external target — nothing else.
+        $orders = new GrowthOrderService($this->dbx);
+        $event = json_decode(json_encode([
+            'id'   => 'evt_extdel_' . bin2hex(random_bytes(4)),
+            'type' => 'customer.subscription.deleted',
+            'data' => ['object' => ['id' => $paid['sub_id']]],
+        ]));
+        $this->assertSame('done', $orders->process($event));
+        $this->assertSame('paused',
+            $this->dbx->table('seo_targets')->where('id', $target['id'])->get()->getRowArray()['status']);
+
+        $this->dbx->table('seo_targets')->where('id', $target['id'])->delete();
     }
 }

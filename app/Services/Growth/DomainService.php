@@ -252,4 +252,29 @@ class DomainService
             ->where('user_id', $userId)->where('status', 'active')
             ->orderBy('created_at', 'DESC')->get()->getResultArray();
     }
+
+    /**
+     * Cancel a hosting entitlement. Per T2.6/A2.1 this touches ONLY the
+     * entitlement row — website ownership, export rights (website_exports
+     * + fulfilled orders), and the site itself are never revoked by a
+     * hosting cancellation.
+     * @return array{ok:bool,error:?string}
+     */
+    public function cancelHosting(int $userId, int $entitlementId): array
+    {
+        $row = $this->db->table('hosting_entitlements')
+            ->where('id', $entitlementId)->where('user_id', $userId)->get()->getRowArray();
+        if (! $row) {
+            return ['ok' => false, 'error' => 'not_found'];
+        }
+        if ($row['status'] !== 'active') {
+            return ['ok' => false, 'error' => 'not_active'];
+        }
+        $this->db->table('hosting_entitlements')->where('id', $entitlementId)->update([
+            'status'       => 'cancelled',
+            'cancelled_at' => gmdate('Y-m-d H:i:s'),
+            'updated_at'   => gmdate('Y-m-d H:i:s'),
+        ]);
+        return ['ok' => true, 'error' => null];
+    }
 }

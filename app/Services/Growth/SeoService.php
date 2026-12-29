@@ -106,6 +106,61 @@ class SeoService
     }
 
     /**
+     * P8.8 — managed SEO for an externally-hosted customer site.
+     * The target exists for measurement + advisory only: no page versions
+     * are authored by us, apply() refuses it, and automation can never
+     * be enabled — "do not assume external website modification
+     * permissions" (T2.7).
+     */
+    public function enableExternalTarget(string $url, ?int $acceptedBy = null): array
+    {
+        $url = strtolower(trim($url));
+        if (! preg_match('#^https?://[a-z0-9.-]+\.[a-z]{2,}#', $url)) {
+            return ['ok' => false, 'error' => 'invalid_url', 'target_id' => null];
+        }
+        // Never measure what we retain — kfdigitals.com and market hosts
+        // belong on asset/site targets, not external ones.
+        if (str_contains($url, 'kfdigitals.com')) {
+            return ['ok' => false, 'error' => 'retained_host', 'target_id' => null];
+        }
+        $existing = $this->db->table('seo_targets')->where('external_url', $url)->get()->getRowArray();
+        $now = $this->now();
+        if ($existing) {
+            if ($existing['status'] !== 'active') {
+                $this->db->table('seo_targets')->where('id', (int) $existing['id'])
+                    ->update(['status' => 'active', 'updated_at' => $now]);
+            }
+            return ['ok' => true, 'error' => null, 'target_id' => (int) $existing['id']];
+        }
+        try {
+            $this->db->table('seo_targets')->insert([
+                'asset_id'           => null,
+                'site_id'            => null,
+                'external_url'       => $url,
+                'status'             => 'active',
+                'canonical_origin'   => $url,
+                'automation_enabled' => 0, // structural — never publishable
+                'created_at'         => $now,
+                'updated_at'         => $now,
+            ]);
+        } catch (\Throwable $e) {
+            $existing = $this->db->table('seo_targets')->where('external_url', $url)->get()->getRowArray();
+            if ($existing) {
+                return ['ok' => true, 'error' => null, 'target_id' => (int) $existing['id']];
+            }
+            log_message('error', 'SeoService enableExternalTarget failed: ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'target_create_failed', 'target_id' => null];
+        }
+        return ['ok' => true, 'error' => null, 'target_id' => (int) $this->db->insertID()];
+    }
+
+    public function targetForExternal(string $url): ?array
+    {
+        $row = $this->db->table('seo_targets')->where('external_url', strtolower(trim($url)))->get()->getRowArray();
+        return $row ?: null;
+    }
+
+    /**
      * Pause a site's SEO target (subscription end / entitlement revoked).
      * Deliberately touches nothing else: user_templates, hosting, and the
      * site's own subscription rows are independent by contract.
@@ -114,6 +169,15 @@ class SeoService
     {
         $this->db->table('seo_targets')
             ->where('site_id', $siteId)
+            ->where('status !=', 'retired')
+            ->update(['status' => 'paused', 'updated_at' => $this->now()]);
+    }
+
+    /** Subscription-end for an externally-hosted target (P8.8). */
+    public function pauseExternalTarget(string $url): void
+    {
+        $this->db->table('seo_targets')
+            ->where('external_url', strtolower(trim($url)))
             ->where('status !=', 'retired')
             ->update(['status' => 'paused', 'updated_at' => $this->now()]);
     }
@@ -128,6 +192,9 @@ class SeoService
         $target = $this->findTarget($targetId);
         if (! $target || $target['status'] !== 'active') {
             return ['ok' => false, 'error' => 'target_not_active'];
+        }
+        if (! empty($target['external_url'])) {
+            return ['ok' => false, 'error' => 'external_target'];
         }
         $this->db->table('seo_targets')->where('id', $targetId)->update([
             'automation_enabled'     => 1,
@@ -205,7 +272,7 @@ class SeoService
      */
     public function servingModeForTarget(array $target): string
     {
-        if (! empty($target['site_id'])) {
+        if (! empty($target['site_id']) || ! empty($target['external_url'])) {
             return 'customer';
         }
         if (empty($target['asset_id'])) {

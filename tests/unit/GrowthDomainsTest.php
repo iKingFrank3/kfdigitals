@@ -353,4 +353,30 @@ class GrowthDomainsTest extends CIUnitTestCase
         $this->assertSame('done', $r, 'webhook processing');
         return $this->dbx->table('growth_orders')->where('id', $order['id'])->get()->getRowArray();
     }
+    public function testHostingCancellationPreservesOwnershipRights(): void
+    {
+        // T2.6/A2.1: hosting cancel touches ONLY the entitlement.
+        $buyer = $this->makeUser('cancel');
+        $order = $this->issuePaidOrder('hosting_package', ['package' => 'pro-host'], 4900, $buyer);
+        $this->assertSame('fulfilled', $order['status']);
+        $ent = $this->dbx->table('hosting_entitlements')->where('order_id', $order['id'])->get()->getRowArray();
+        $this->entitlementIds[] = (int) $ent['id'];
+
+        $svc = new \App\Services\Growth\DomainService($this->dbx);
+        // Wrong owner can't cancel.
+        $this->assertSame('not_found',
+            $svc->cancelHosting($this->makeUser('wrong'), (int) $ent['id'])['error']);
+
+        $r = $svc->cancelHosting($buyer, (int) $ent['id']);
+        $this->assertTrue($r['ok']);
+        $this->assertSame('cancelled',
+            $this->dbx->table('hosting_entitlements')->where('id', $ent['id'])->get()->getRowArray()['status']);
+        $this->assertSame([], $svc->activeHosting($buyer));
+
+        // Idempotent-safe: second cancel is a clean no-op, not an error chain.
+        $this->assertSame('not_active', $svc->cancelHosting($buyer, (int) $ent['id'])['error']);
+        // The order that granted it stays fulfilled — purchase rights are permanent.
+        $this->assertSame('fulfilled',
+            $this->dbx->table('growth_orders')->where('id', $order['id'])->get()->getRowArray()['status']);
+    }
 }

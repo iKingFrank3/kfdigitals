@@ -672,9 +672,13 @@ class GrowthOrderService
         // Resolve the exact site this order entitled — never pause other
         // sites the same buyer may own under different orders.
         $offer   = $this->db->table('growth_offers')->where('id', (int) $order['offer_id'])->get()->getRowArray();
-        $siteId  = (int) ((json_decode((string) ($offer['snapshot'] ?? ''), true) ?: [])['facts']['site_id'] ?? 0);
+        $facts   = (array) ((json_decode((string) ($offer['snapshot'] ?? ''), true) ?: [])['facts'] ?? []);
+        $siteId  = (int) ($facts['site_id'] ?? 0);
+        $extUrl  = trim((string) ($facts['external_url'] ?? ''));
         if ($siteId > 0) {
             (new SeoService($this->db))->pauseSiteTarget($siteId);
+        } elseif ($extUrl !== '') {
+            (new SeoService($this->db))->pauseExternalTarget($extUrl);
         } else {
             // Snapshot lacked site_id — fall back to buyer-owned targets.
             $rows = $this->db->table('seo_targets')

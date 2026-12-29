@@ -66,7 +66,26 @@ class BillingController extends AccountBase
             'isLanding' => $tplType === 'landing',
             'purchases' => $this->purchases(),
             'cancelUntil' => $cancelUntil,
+            'hosting'   => $this->db->tableExists('hosting_entitlements')
+                ? (new \App\Services\Growth\DomainService($this->db))->activeHosting((int) $this->user['id'])
+                : [],
         ], 'plan', 'Plan & Billing | KF Digitals'));
+    }
+
+    /** POST /account/plan/hosting/cancel — {entitlement_id}. T2.6: cancels
+     *  hosting only — website ownership + export rights are untouched. */
+    public function cancelHosting()
+    {
+        $id = (int) $this->request->getPost('entitlement_id');
+        if ($id < 1) {
+            return $this->bad('Missing entitlement', 422);
+        }
+        $r = (new \App\Services\Growth\DomainService($this->db))
+            ->cancelHosting((int) $this->user['id'], $id);
+        if (! $r['ok']) {
+            return $this->bad($r['error'] === 'not_found' ? 'Entitlement not found' : 'Already ended', 404);
+        }
+        return $this->ok(['message' => 'Hosting cancelled — your website purchase and export rights are unaffected']);
     }
 
     /** POST /account/plan/quote — prices for a prospective selection. */

@@ -22,6 +22,8 @@
         <td>
           <?php if (! empty($t['asset_id'])): ?>
             Asset: <?= esc($t['asset_name'] ?? ('#' . $t['asset_id'])) ?><?= $t['hostname_label'] ? ' · ' . esc($t['hostname_label']) : '' ?>
+          <?php elseif (! empty($t['external_url'])): ?>
+            External: <?= esc($t['external_url']) ?> <span style="color:#b45309">(advisory only)</span>
           <?php else: ?>
             Site: <?= esc($t['site_domain'] ?? ($t['site_slug'] ?? ('#' . $t['site_id']))) ?> <span style="color:#64748b">(managed)</span>
           <?php endif; ?>

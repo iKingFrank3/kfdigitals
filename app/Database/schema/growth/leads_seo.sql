@@ -101,6 +101,7 @@ CREATE TABLE seo_targets (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   asset_id BIGINT UNSIGNED NULL UNIQUE,
   site_id INT NULL UNIQUE,
+  external_url VARCHAR(255) NULL UNIQUE,
   status ENUM('pending','active','paused','retired') NOT NULL DEFAULT 'pending',
   canonical_origin VARCHAR(255) NULL,
   automation_enabled TINYINT(1) NOT NULL DEFAULT 0,
@@ -111,8 +112,7 @@ CREATE TABLE seo_targets (
   FOREIGN KEY (asset_id) REFERENCES market_assets(id),
   FOREIGN KEY (site_id) REFERENCES user_templates(id),
   FOREIGN KEY (automation_accepted_by) REFERENCES users(id),
-  CHECK ((asset_id IS NULL AND site_id IS NOT NULL) OR
-         (asset_id IS NOT NULL AND site_id IS NULL))
+  CHECK ((asset_id IS NOT NULL) + (site_id IS NOT NULL) + (external_url IS NOT NULL) = 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE seo_connections (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

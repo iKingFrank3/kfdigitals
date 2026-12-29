@@ -30,7 +30,7 @@ $hostMax = \App\Services\PricingService::dollars($ranges['hosting_max_cents']);
   <h2 class="text-2xl font-bold text-center mb-8">What you get</h2>
   <div class="grid sm:grid-cols-2 gap-4">
     <div class="glass rounded-xl p-5"><i class="fas fa-paint-brush text-brand-400 mb-2" aria-hidden="true"></i><div class="font-semibold mb-1">Live builder</div><p class="text-sm text-gray-400">Your site rebuilds itself as you type — no code, no waiting.</p></div>
-    <div class="glass rounded-xl p-5"><i class="fas fa-globe text-brand-400 mb-2" aria-hidden="true"></i><div class="font-semibold mb-1">Your own address</div><p class="text-sm text-gray-400">Free on kfdigitals.com — or yourname.com with Pro.</p></div>
+    <div class="glass rounded-xl p-5"><i class="fas fa-globe text-brand-400 mb-2" aria-hidden="true"></i><div class="font-semibold mb-1">Your own address</div><p class="text-sm text-gray-400">Every plan publishes on a domain you own — connect yours or we'll help you register it.</p></div>
     <div class="glass rounded-xl p-5"><i class="fas fa-calendar-check text-brand-400 mb-2" aria-hidden="true"></i><div class="font-semibold mb-1">Booking, shop &amp; blog</div><p class="text-sm text-gray-400">Business adds appointment booking, lead alerts, a shop and a blog.</p></div>
     <div class="glass rounded-xl p-5"><i class="fas fa-comments text-brand-400 mb-2" aria-hidden="true"></i><div class="font-semibold mb-1">Chat &amp; business email</div><p class="text-sm text-gray-400">Pro adds a site chat assistant and email on your domain.</p></div>
   </div>

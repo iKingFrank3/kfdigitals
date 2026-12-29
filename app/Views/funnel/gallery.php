@@ -90,7 +90,7 @@ TPL;
     <p class="text-gray-400 max-w-2xl mx-auto mb-6">No surprises. You see the full breakdown only after your site is built — right before checkout.</p>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-3xl mx-auto">
       <div class="glass-light rounded-xl p-4"><div class="text-brand-400 font-semibold mb-1">1 · Template</div><div class="text-sm text-gray-400">One-time from {$min} depending on design. Yours forever.</div></div>
-      <div class="glass-light rounded-xl p-4"><div class="text-brand-400 font-semibold mb-1">2 · Plan</div><div class="text-sm text-gray-400">Starter is free on a kfdigitals.com address — paid plans (to {$hostMax}/mo) bundle booking, alerts, shop, blog &amp; chat.</div></div>
+      <div class="glass-light rounded-xl p-4"><div class="text-brand-400 font-semibold mb-1">2 · Plan</div><div class="text-sm text-gray-400">Starter builds free — publish on a domain you own or let us help you buy one. Paid plans (to {$hostMax}/mo) bundle booking, alerts, shop, blog &amp; chat.</div></div>
       <div class="glass-light rounded-xl p-4"><div class="text-brand-400 font-semibold mb-1">3 · Services</div><div class="text-sm text-gray-400">Optional one-time help: content setup, brand kit, domain &amp; email setup.</div></div>
     </div>
   </div>

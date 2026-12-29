@@ -86,7 +86,7 @@ foreach ($industries as $slug => $name) {
       </div>
       <div class="flex items-start gap-4 glass-light rounded-xl p-4">
         <div class="w-9 h-9 rounded-lg bg-purple-500/20 flex items-center justify-center shrink-0"><i class="fas fa-server text-purple-400" aria-hidden="true"></i></div>
-        <div><div class="font-semibold">Website plan <span class="text-brand-400 ml-1">Free–{$hostMax}/mo</span></div><div class="text-sm text-gray-400">Starter is free forever on a kfdigitals.com address · Business {$hostBiz}/mo adds booking, alerts, shop &amp; blog · Pro {$hostMax}/mo adds a custom domain we register plus chat and business email. Yearly saves 2 months.</div></div>
+        <div><div class="font-semibold">Website plan <span class="text-brand-400 ml-1">Free–{$hostMax}/mo</span></div><div class="text-sm text-gray-400">Starter builds free — every plan publishes on your own domain (connect one you own, or we help you register it) · Business {$hostBiz}/mo adds booking, alerts, shop &amp; blog · Pro {$hostMax}/mo adds chat, business email and hands-on domain setup. Yearly saves 2 months.</div></div>
       </div>
       <div class="flex items-start gap-4 glass-light rounded-xl p-4">
         <div class="w-9 h-9 rounded-lg bg-green-500/20 flex items-center justify-center shrink-0"><i class="fas fa-wand-magic-sparkles text-green-400" aria-hidden="true"></i></div>

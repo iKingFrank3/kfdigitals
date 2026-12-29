@@ -69,7 +69,7 @@ class SeoRecommendationService
 
     private function scopeFor(array $target): string
     {
-        return ! empty($target['site_id']) ? 'customer' : 'neutral';
+        return (! empty($target['site_id']) || ! empty($target['external_url'])) ? 'customer' : 'neutral';
     }
 
     /** Classify a patch: 'low', 'review', or 'prohibited'. */
@@ -253,6 +253,11 @@ class SeoRecommendationService
         $target = $this->db->table('seo_targets')->where('id', (int) $rec['target_id'])->get()->getRowArray();
         if (! $target || $target['status'] !== 'active') {
             return ['ok' => false, 'error' => 'target_not_active'];
+        }
+        // External targets are advisory-only (T2.7) — we hold no publish
+        // rights; the recommendation is the deliverable, applied manually.
+        if (! empty($target['external_url'])) {
+            return ['ok' => false, 'error' => 'external_target'];
         }
         $isSite = ! empty($target['site_id']);
 

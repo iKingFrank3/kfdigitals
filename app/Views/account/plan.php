@@ -54,6 +54,27 @@ $cy  = $cycle ?? 'monthly';
         <?php endif; ?>
     </div>
 
+    <?php if (!empty($hosting)): ?>
+    <!-- Growth hosting entitlements — separate from website ownership (T2.6) -->
+    <div class="glass rounded-2xl p-6 mb-5">
+        <h2 class="font-bold mb-3">Website hosting packages</h2>
+        <p class="text-xs text-gray-500 mb-4">Hosting is independent of your website purchase — cancelling hosting never removes your site, copy, or export rights.</p>
+        <div class="space-y-2">
+            <?php foreach ($hosting as $h): ?>
+            <div class="flex items-center gap-3 rounded-xl border border-white/5 px-4 py-3">
+                <div class="flex-1">
+                    <div class="font-semibold text-sm"><?= esc($h['package']) ?></div>
+                    <div class="text-xs text-gray-500">
+                        <?= !empty($h['comp_until']) ? 'Included with domain purchase until ' . esc(substr((string) $h['comp_until'], 0, 10)) : 'Active' ?>
+                    </div>
+                </div>
+                <button class="cancelHosting text-xs text-red-400/70 hover:text-red-400" data-id="<?= (int) $h['id'] ?>">Cancel</button>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- Subscription cancellation — plain, online, no retention friction -->
     <?php if (!empty($hasSub)): ?>
     <div class="glass rounded-2xl p-6 mb-5" id="cancelCard">
@@ -244,6 +265,14 @@ $cy  = $cycle ?? 'monthly';
         });
     });
     // --- Cancellation — one click in, one confirm, done ---------------
+    document.querySelectorAll('.cancelHosting').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (!confirm('Cancel this hosting package? Your website purchase and exports are unaffected.')) return;
+            acctPost('plan/hosting/cancel', { entitlement_id: b.dataset.id }).then(function (r) {
+                acctToast(r.message || '', r.success); if (r.success) setTimeout(function(){location.reload()},1200);
+            });
+        });
+    });
     document.getElementById('cancelAsk')?.addEventListener('click', function () {
         document.getElementById('cancelStep1').classList.add('hidden');
         document.getElementById('cancelStep2').classList.remove('hidden');

@@ -571,7 +571,7 @@ $get = static fn (string $path) => \App\Templates\Schema::get($content, $path, '
     document.querySelectorAll('.cb-plan').forEach(function (p) { p.classList.remove('on'); });
     el.classList.add('on');
     plan = el.getAttribute('data-plan');
-    if (el.getAttribute('data-addr') !== 'subdomain') addrMode = 'sub';
+    if (addrMode !== 'domain' && addrMode !== 'assist') addrMode = 'domain';
     renderAddrUI(); quote(); persistSel();
   }
   document.getElementById('cbCycle').addEventListener('click', function (e) {
