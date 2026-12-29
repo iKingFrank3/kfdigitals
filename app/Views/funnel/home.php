@@ -69,7 +69,7 @@ foreach ($industries as $slug => $name) {
   <div class="glass rounded-3xl p-8 lg:p-10 text-center">
     <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-green-500/20 text-green-300 mb-4">For service providers</span>
     <h2 class="text-2xl font-bold mb-3">Run a service business?</h2>
-    <p class="text-gray-400 max-w-xl mx-auto mb-6">Join our provider network to receive consented customer leads in your service area, or rent a fully-built, locally-ranked website with verified lead routing to your business.</p>
+    <p class="text-gray-400 max-w-xl mx-auto mb-6">Join our provider network to purchase consented customer leads in your service area, rent a fully-built website routed to your business, redirect it to your own site, or add your branding with our builder.</p>
     <a href="/account/provider" class="inline-block px-8 py-3 rounded-xl border-2 border-green-500/50 text-green-300 hover:bg-green-500/10 font-bold transition-colors"><i class="fas fa-id-card mr-2" aria-hidden="true"></i>Provider Onboarding</a>
   </div>
 </section>

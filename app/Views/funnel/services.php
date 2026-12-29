@@ -30,10 +30,26 @@ $hostMax   = \App\Services\PricingService::dollars($ranges['hosting_max_cents'])
 
   <div class="glass rounded-2xl p-6">
     <div class="w-11 h-11 rounded-xl bg-purple-500/20 flex items-center justify-center mb-4"><i class="fas fa-magnifying-glass-chart text-purple-400" aria-hidden="true"></i></div>
-    <h2 class="font-bold mb-2">Managed SEO</h2>
-    <p class="text-sm text-gray-400 mb-4">Ongoing audits, keyword tracking, and content recommendations for your website — every change approved by you before it publishes, with rollback always available.</p>
-    <p class="text-xs text-gray-500 mb-3">Monthly subscription, quoted per site · cancel per your term</p>
+    <h2 class="font-bold mb-2">Managed SEO — à la carte</h2>
+    <p class="text-sm text-gray-400 mb-4">Ongoing audits, keyword tracking, and content improvements for your website — hosted with us or anywhere else. On KF-hosted sites we optimize and publish with your approval (rollback always available); on externally-hosted sites you get the same measurement plus recommendations you or your developer implement.</p>
+    <p class="text-xs text-gray-500 mb-3">Monthly subscription, quoted per site · independent of hosting · no ranking guarantees</p>
     <a href="/custom?interest=seo" class="text-brand-400 hover:text-brand-300 font-semibold text-sm">Request a quote <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+  </div>
+
+  <div class="glass rounded-2xl p-6">
+    <div class="w-11 h-11 rounded-xl bg-cyan-500/20 flex items-center justify-center mb-4"><i class="fas fa-globe text-cyan-400" aria-hidden="true"></i></div>
+    <h2 class="font-bold mb-2">Domains</h2>
+    <p class="text-sm text-gray-400 mb-4">Connect a domain you already own, or let us help you register a new one — you're the registered holder, we get delegated management. Domain purchases bundle three months of hosting free; renewals stay yours to keep or move.</p>
+    <p class="text-xs text-gray-500 mb-3">Connect · assisted purchase · registration — quoted per domain</p>
+    <a href="/custom?interest=domain" class="text-brand-400 hover:text-brand-300 font-semibold text-sm">Get a domain <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+  </div>
+
+  <div class="glass rounded-2xl p-6">
+    <div class="w-11 h-11 rounded-xl bg-orange-500/20 flex items-center justify-center mb-4"><i class="fas fa-file-export text-orange-400" aria-hidden="true"></i></div>
+    <h2 class="font-bold mb-2">Own your website</h2>
+    <p class="text-sm text-gray-400 mb-4">Website purchases include real export rights — download a portable static site, or a standalone PHP/MySQL package that runs on any host. Host it with us, or take it anywhere; cancelling hosting never takes your files back.</p>
+    <p class="text-xs text-gray-500 mb-3">Static + PHP/MySQL exports · rentals stay on KF infrastructure</p>
+    <a href="/website-builder" class="text-brand-400 hover:text-brand-300 font-semibold text-sm">Start a site <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
   </div>
 
   <div class="glass rounded-2xl p-6">
@@ -62,7 +78,7 @@ $hostMax   = \App\Services\PricingService::dollars($ranges['hosting_max_cents'])
   <div class="glass rounded-2xl p-6">
     <div class="w-11 h-11 rounded-xl bg-pink-500/20 flex items-center justify-center mb-4"><i class="fas fa-id-card text-pink-400" aria-hidden="true"></i></div>
     <h2 class="font-bold mb-2">Provider network</h2>
-    <p class="text-sm text-gray-400 mb-4">For service businesses: receive consented customer leads in your area, or rent a locally-built website routed to your business — verified routing, real consent, no shared lists.</p>
+    <p class="text-sm text-gray-400 mb-4">For service businesses: buy consented customer leads in your area, rent a locally-built website routed to your business, or redirect it to yours — verified routing, real consent, no shared lists.</p>
     <a href="/account/provider" class="text-brand-400 hover:text-brand-300 font-semibold text-sm">Provider onboarding <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
   </div>
 </section>
