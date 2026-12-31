@@ -16,11 +16,11 @@ class GrowthExportsController extends StaffBase
     {
         $status = (string) $this->request->getGet('status');
         $q = $this->db->table('website_exports e')
-            ->select('e.*, u.email, u.username, ut.domain, ut.subdomain, s.public_id AS order_public_id')
+            ->select('e.*, u.email, u.username, ut.domain, ut.slug AS subdomain, s.public_id AS order_public_id')
             ->join('users u', 'u.id = e.user_id', 'left')
             ->join('user_templates ut', "e.source_type = 'user_template' AND ut.id = e.source_id", 'left')
             ->join('growth_orders s', 's.id = e.order_id', 'left')
-            ->orderBy("e.status = 'failed' DESC, e.status = 'building' DESC, e.status = 'queued' DESC, e.id DESC")
+            ->orderBy("e.status = 'failed' DESC, e.status = 'building' DESC, e.status = 'queued' DESC, e.id DESC", '', false)
             ->limit(150);
         if (in_array($status, ['queued', 'building', 'ready', 'failed', 'expired'], true)) {
             $q->where('e.status', $status);

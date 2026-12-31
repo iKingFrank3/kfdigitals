@@ -14,11 +14,11 @@ class GrowthHostingController extends StaffBase
     public function index()
     {
         $rows = $this->db->table('hosting_entitlements h')
-            ->select('h.*, u.email, u.username, ut.domain, ut.subdomain, o.public_id AS order_public_id')
+            ->select('h.*, u.email, u.username, ut.domain, ut.slug AS subdomain, o.public_id AS order_public_id')
             ->join('users u', 'u.id = h.user_id', 'left')
             ->join('user_templates ut', 'ut.id = h.site_id', 'left')
             ->join('growth_orders o', 'o.id = h.order_id', 'left')
-            ->orderBy("h.status = 'active' DESC, h.comp_until IS NULL ASC, h.comp_until ASC, h.id DESC")
+            ->orderBy("h.status = 'active' DESC, h.comp_until IS NULL ASC, h.comp_until ASC, h.id DESC", '', false)
             ->limit(150)->get()->getResultArray();
         return $this->response->setBody($this->staffView('growth/hosting', [
             'rows' => $rows,

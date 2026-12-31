@@ -384,7 +384,7 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     // ---- Growth SEO (Phase 8) ----
     $routes->get('growth/seo',                              'Staff\GrowthSeoController::index',              ['filter' => 'staff:cap,growth_orders.view']);
     $routes->get('growth/seo/(:num)',                       'Staff\GrowthSeoController::show/$1',            ['filter' => 'staff:cap,growth_orders.view']);
-    $routes->post('growth/seo/(:num)/audit',                'Staff\GrowthSeoController::audit/$1',           ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->post('growth/seo/(:num)/audit',                'Staff\GrowthSeoController::runAudit/$1',        ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/seo/(:num)/propose',              'Staff\GrowthSeoController::propose/$1',         ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/seo/(:num)/connection',           'Staff\GrowthSeoController::connection/$1',      ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/seo/(:num)/automation',           'Staff\GrowthSeoController::automation/$1',      ['filter' => 'staff:cap,growth_orders.manage']);

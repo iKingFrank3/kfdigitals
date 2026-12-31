@@ -376,10 +376,11 @@ class SeoService
     public function listTargets(): array
     {
         return $this->db->table('seo_targets t')
-            ->select('t.*, a.name AS asset_name, a.hostname_label, ut.slug AS site_slug, ut.domain AS site_domain,
+            ->select('t.*, a.name AS asset_name, hc.host_label AS hostname_label, ut.slug AS site_slug, ut.domain AS site_domain,
                 (SELECT COUNT(*) FROM seo_keyword_targets k WHERE k.target_id = t.id AND k.active = 1) AS active_keywords,
                 (SELECT COUNT(*) FROM seo_recommendations r WHERE r.target_id = t.id AND r.status IN ("proposed","approved")) AS open_recs')
             ->join('market_assets a', 'a.id = t.asset_id', 'left')
+            ->join('host_claims hc', 'hc.market_asset_id = a.id', 'left')
             ->join('user_templates ut', 'ut.id = t.site_id', 'left')
             ->orderBy('t.id')
             ->get()->getResultArray();

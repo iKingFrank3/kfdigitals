@@ -51,7 +51,9 @@ class SeoMetricsService
         if (! $asset) {
             return 0;
         }
-        $geo = trim(($asset['hostname_label'] ?? '') !== '' ? (string) $asset['hostname_label'] : 'market-' . $asset['market_id']);
+        $hostLabel = (string) ($this->db->table('host_claims')
+            ->where('market_asset_id', (int) $asset['id'])->get()->getRow('host_label') ?? '');
+        $geo = trim($hostLabel !== '' ? $hostLabel : 'market-' . $asset['market_id']);
         $rows = $this->db->table('market_keywords')
             ->where('market_id', (int) $asset['market_id'])
             ->where('priority !=', 'excluded')

@@ -34,8 +34,9 @@ class GrowthLeasesController extends StaffBase
     {
         $db   = $this->db();
         $rows = $db->table('asset_leases l')
-            ->select('l.*, a.name AS asset_name, a.hostname_label, p.business_name, m.service_name, m.city, m.state_code, o.status AS order_status')
+            ->select('l.*, a.name AS asset_name, hc.host_label AS hostname_label, p.business_name, m.service_name, m.city, m.state_code, o.status AS order_status')
             ->join('market_assets a', 'a.id = l.asset_id', 'left')
+            ->join('host_claims hc', 'hc.market_asset_id = a.id', 'left')
             ->join('provider_profiles p', 'p.id = l.provider_id', 'left')
             ->join('markets m', 'm.id = a.market_id', 'left')
             ->join('growth_orders o', 'o.id = l.order_id', 'left')
@@ -44,7 +45,8 @@ class GrowthLeasesController extends StaffBase
             ->get()->getResultArray();
 
         $assets = $db->table('market_assets a')
-            ->select('a.id, a.name, a.hostname_label, a.status, m.service_name, m.city, m.state_code')
+            ->select('a.id, a.name, hc.host_label AS hostname_label, a.status, m.service_name, m.city, m.state_code')
+            ->join('host_claims hc', 'hc.market_asset_id = a.id', 'left')
             ->join('markets m', 'm.id = a.market_id', 'left')
             ->whereIn('a.status', ['published', 'paused'])
             ->orderBy('a.id', 'DESC')
@@ -71,8 +73,9 @@ class GrowthLeasesController extends StaffBase
     {
         $db    = $this->db();
         $lease = $db->table('asset_leases l')
-            ->select('l.*, a.name AS asset_name, a.hostname_label, a.status AS asset_status, p.business_name, p.website_url, m.service_name, m.city, m.state_code')
+            ->select('l.*, a.name AS asset_name, hc.host_label AS hostname_label, a.status AS asset_status, p.business_name, p.website_url, m.service_name, m.city, m.state_code')
             ->join('market_assets a', 'a.id = l.asset_id', 'left')
+            ->join('host_claims hc', 'hc.market_asset_id = a.id', 'left')
             ->join('provider_profiles p', 'p.id = l.provider_id', 'left')
             ->join('markets m', 'm.id = a.market_id', 'left')
             ->where('l.id', $id)

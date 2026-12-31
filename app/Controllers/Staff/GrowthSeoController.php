@@ -65,7 +65,7 @@ class GrowthSeoController extends StaffBase
     }
 
     /** POST /staff/growth/seo/{id}/audit — run a baseline audit. */
-    public function audit(int $id)
+    public function runAudit(int $id)
     {
         $r = (new SeoAuditService($this->db()))->runBaseline($id, 'manual');
         return redirect()->to('/staff/growth/seo/' . $id)->with(

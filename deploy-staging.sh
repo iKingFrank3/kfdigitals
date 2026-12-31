@@ -49,6 +49,7 @@ rsync -az --delete \
     --exclude='env' \
     --exclude='node_modules/' \
     --exclude='.well-known/' \
+    --exclude='public/green/' \
     --exclude='writable/cache/*' \
     --exclude='writable/debugbar/*' \
     --exclude='writable/logs/*' \
