@@ -204,14 +204,7 @@ class SerpCompetitionAdapter extends AbstractApiAdapter
     /** DataForSEO organic SERP wants a location_name for geo targeting. */
     private function locationSpec(array $market): array
     {
-        $city  = trim((string) ($market['city'] ?? ''));
-        $state = trim((string) ($market['state_code'] ?? ''));
-        if ($city !== '' && $state !== '') {
-            return ['location_name' => $city . ',' . $state . ',United States'];
-        }
-        if ($state !== '') {
-            return ['location_name' => $state . ',United States'];
-        }
-        return ['location_code' => 2840];
+        $name = $this->dfseoLocationName($market);
+        return $name !== null ? ['location_name' => $name] : ['location_code' => 2840];
     }
 }

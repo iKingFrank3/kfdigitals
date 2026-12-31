@@ -155,14 +155,6 @@ class KeywordVolumeAdapter extends AbstractApiAdapter
     /** "Austin,Texas,United States" style geo target, or null for country default. */
     private function locationName(array $market): ?string
     {
-        $city  = trim((string) ($market['city'] ?? ''));
-        $state = trim((string) ($market['state_code'] ?? ''));
-        if ($city !== '' && $state !== '') {
-            return $city . ',' . $state . ',United States';
-        }
-        if ($state !== '') {
-            return $state . ',United States';
-        }
-        return null;
+        return $this->dfseoLocationName($market);
     }
 }
