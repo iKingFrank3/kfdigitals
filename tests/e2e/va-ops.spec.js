@@ -89,7 +89,7 @@ test.describe('VA operations — Phase 1', () => {
     // probe a cap-gated endpoint directly and expect either 403 (no
     // grant) or 200 (already granted). Both are valid states; the admin
     // half of this test then flips it deterministically.
-    await page.goto(BASE + '/staff/production', { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await page.goto(BASE + '/staff/growth/orders', { waitUntil: 'domcontentloaded' }).catch(() => {});
     const before = page.url();
 
     await login(page, ADMIN);
@@ -97,14 +97,14 @@ test.describe('VA operations — Phase 1', () => {
     const vaRow = page.locator('.cap-toggle').first();
     if (await vaRow.count()) {
       await vaRow.click();
-      const cb = page.locator('input.cap-cb[value="production.view_assigned"]').first();
+      const cb = page.locator('input.cap-cb[value="growth_orders.view"]').first();
       if (await cb.count() && !(await cb.isChecked())) await cb.check();
       const save = page.locator('.cap-save').first();
       if (await save.count()) await save.click();
     }
 
     await login(page, VA);
-    const res = await page.request.get(BASE + '/staff/production');
+    const res = await page.request.get(BASE + '/staff/growth/orders');
     expect([200, 403]).toContain(res.status()); // grant state-dependent
     void before;
   });
@@ -115,24 +115,25 @@ test.describe('VA operations — Phase 1', () => {
     const r = await staffPost(page, 'sites/enter', { user_id: 999999, site_id: 999999 });
     expect([400, 403, 404]).toContain(r.status);
     // Never a silent pass: with no staff_edit session, /sites/edit
-    // must redirect out to /staff/production (or login).
+    // must redirect out to /staff (or login).
     await page.goto(BASE + '/staff/sites/edit');
     expect(page.url()).not.toContain('/staff/sites/edit');
   });
 
-  test('preview mint: VA creates a /create link for an owned lead', async ({ page }) => {
+  test('lead detail: drawer JSON renders for an owned lead', async ({ page }) => {
     await login(page, VA);
     await page.goto(BASE + '/staff/leads');
-    // Mint a lead we own, then a preview for it.
+    // Mint a lead we own, then open its detail payload (growth quotes are
+    // issued from /staff/growth/orders — the preview flow is retired).
     const add = await staffPost(page, 'leads/add', { business_name: 'E2E Prospect ' + Date.now(), contact_priority: 'medium' });
     test.skip(add.status === 403, 'VA lacks leads.manage grant');
     expect(add.body.success).toBeTruthy();
     const leadId = add.body.id;
 
-    const prev = await staffPost(page, 'prospects/preview', { lead_id: leadId, template_id: 1 });
-    if (prev.status === 403) test.skip(true, 'VA lacks sites.create_preview grant');
-    expect(prev.body.success).toBeTruthy();
-    expect(prev.body.create_url).toContain('/create/');
+    const det = await page.request.get(BASE + '/staff/leads/' + leadId + '/detail');
+    expect(det.status()).toBe(200);
+    const j = await det.json();
+    expect(j.success).toBeTruthy();
   });
 
   test('no staff publish surface: sites publish/discard routes absent', async ({ page }) => {

@@ -134,12 +134,13 @@ class Targets
             ['key' => 'previews_requested',  'label' => 'Previews requested',        'source' => 'manual'],
             ['key' => 'previews_delivered',  'label' => 'Previews delivered',        'source' => 'auto'],
             ['key' => 'checkout_links',      'label' => 'Checkout links sent',       'source' => 'auto'],
+            ['key' => 'quotes_issued',       'label' => 'Growth quotes issued',      'source' => 'auto'],
             ['key' => 'client_access',       'label' => 'Client access issued',      'source' => 'auto'],
             ['key' => 'sales',               'label' => 'Stripe-confirmed sales',    'source' => 'auto'],
             ['key' => 'revenue',             'label' => 'Verified revenue ($)',      'source' => 'manual'],
-            ['key' => 'prod_started',        'label' => 'Production tasks started',  'source' => 'auto'],
-            ['key' => 'prod_completed',      'label' => 'Production tasks completed','source' => 'auto'],
-            ['key' => 'prod_waiting',        'label' => 'Production waiting on customer', 'source' => 'auto'],
+            ['key' => 'prod_started',        'label' => 'Site builds started',       'source' => 'auto'],
+            ['key' => 'prod_completed',      'label' => 'Site builds completed',     'source' => 'auto'],
+            ['key' => 'prod_waiting',        'label' => 'Site builds blocked',       'source' => 'auto'],
         ];
     }
 

@@ -39,12 +39,12 @@ class StaffCapabilityRoutingTest extends CIUnitTestCase
 
     public function testMuseGrantSetCoversProspectWorkflow(): void
     {
-        // The VA prospect flow the rollout assigns to Muse:
-        // preview → access code → checkout link → log interactions.
+        // The VA prospect flow under the growth model: pipeline +
+        // interactions + scoped site editing + growth offer quotes.
         // leads/claim requires leads.assign, which the plan grants.
         $needed = [
-            'sites.create_preview',
-            'checkout.create_link',
+            'growth_orders.view',
+            'growth_orders.manage',
             'leads.interactions',
             'leads.assign',
             'leads.manage',

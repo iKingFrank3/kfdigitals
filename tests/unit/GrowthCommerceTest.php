@@ -112,11 +112,10 @@ class GrowthCommerceTest extends CIUnitTestCase
             $this->dbx->table('growth_catalog')->whereIn('sku', self::SEED_SKUS)->delete();
         }
         foreach ($this->siteIds as $id) {
-            $this->dbx->table('production_tasks')->where('site_id', $id)->delete();
+            $this->dbx->table('growth_work_items')->where('entity_type', 'site')->where('entity_id', $id)->delete();
             $this->dbx->table('user_templates')->where('id', $id)->delete();
         }
         foreach ($this->draftIds as $id) {
-            $this->dbx->table('production_tasks')->where('draft_id', $id)->delete();
             $this->dbx->table('site_drafts')->where('id', $id)->delete();
         }
         foreach ($this->acceptanceIds as $id) {
@@ -993,8 +992,10 @@ class GrowthCommerceTest extends CIUnitTestCase
         $content = json_decode((string) $site['content'], true);
         $this->assertArrayNotHasKey('_pw', $content, 'demo password stash must never reach the site');
 
-        $tasks = $this->dbx->table('production_tasks')->where('draft_id', $draftId)->get()->getResultArray();
-        $this->assertCount(1, $tasks, 'exactly one production task per paid package');
+        $tasks = $this->dbx->table('growth_work_items')
+            ->where('type', 'site_build')->where('entity_type', 'site')
+            ->where('entity_id', $order['fulfilled_site_id'])->get()->getResultArray();
+        $this->assertCount(1, $tasks, 'exactly one site-build work item per paid package');
 
         // Replay — no second site, no second task, no double ledger.
         $event2 = $this->paidSessionEvent($order, $sessionId, 'pi_pkg');

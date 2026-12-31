@@ -81,11 +81,9 @@ $checklistBox = function (string $kind, array $items, array $done) {
                     <?php endforeach; ?>
                     <?php if (empty($queues['pending'])): ?><div class="text-xs text-gray-600">No previews or checkouts in flight.</div><?php endif; ?>
 
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-brand-300 mt-4 mb-2">My production (<?= count($queues['tasks']) ?>)</h3>
-                    <?php foreach ($queues['tasks'] as $t): ?>
-                    <a href="/staff/production" class="block py-1 hover:text-brand-300">• <?= esc($t['title']) ?> <span class="text-xs text-gray-600"><?= esc(str_replace('_', ' ', $t['status'])) ?><?= !empty($t['missing_assets']) ? ' · missing assets' : '' ?></span></a>
-                    <?php endforeach; ?>
-                    <?php if (empty($queues['tasks'])): ?><div class="text-xs text-gray-600">Queue clear.</div><?php endif; ?>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-brand-300 mt-4 mb-2">My work queue (<?= (int) ($queues['work_items'] ?? 0) ?>)</h3>
+                    <a href="/staff/growth/work" class="block py-1 hover:text-brand-300">Open the growth work queue →</a>
+                    <div class="text-xs text-gray-600 mt-1">Site-production tasks are retired — fulfillment work lives in the growth work queue.</div>
                 </div>
             </div>
         </div>
@@ -134,7 +132,7 @@ $checklistBox = function (string $kind, array $items, array $done) {
             'Research'   => ['candidates_reviewed', 'leads_added', 'niche'],
             'Outreach'   => ['dms', 'emails', 'community', 'followups'],
             'Replies'    => ['replies_total', 'replies_positive', 'replies_negative', 'opt_outs'],
-            'Sales'      => ['qualified_convos', 'previews_requested', 'previews_delivered', 'checkout_links', 'client_access', 'sales', 'revenue'],
+            'Sales'      => ['qualified_convos', 'previews_requested', 'previews_delivered', 'checkout_links', 'quotes_issued', 'client_access', 'sales', 'revenue'],
             'Production' => ['prod_started', 'prod_completed', 'prod_waiting'],
         ];
         $fieldMap = array_column($reportFields, null, 'key');

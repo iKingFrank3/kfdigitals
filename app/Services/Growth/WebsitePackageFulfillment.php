@@ -103,30 +103,26 @@ class WebsitePackageFulfillment
             'slug'         => $username,
             'content'      => json_encode($content),
             'status'       => 'published',
-            'domain'       => null, // growth packages start on editor/preview; DNS is a production task
+            'domain'       => null, // growth packages start on editor/preview; DNS is a domain task
             'published_at' => $this->now(),
         ]);
         $siteId = (int) $this->db->insertID();
 
-        // ---- exactly one production task ------------------------------------
-        // Check-then-insert: a caught duplicate exception would set
-        // transStatus=false and poison the surrounding webhook transaction.
-        if ($this->db->tableExists('production_tasks')
-            && $this->db->table('production_tasks')
-                ->where('user_id', $userId)->where('draft_id', $draftId)
-                ->countAllResults() === 0
-        ) {
-            $this->db->table('production_tasks')->insert([
-                'user_id'    => $userId,
-                'site_id'    => $siteId,
-                'draft_id'   => $draftId,
-                'va_id'      => null,
-                'title'      => 'Growth website build — ' . mb_substr($biz, 0, 180) . ' (order ' . $order['public_id'] . ')',
-                'status'     => 'pending',
-                'created_at' => $this->now(),
-                'updated_at' => $this->now(),
-            ]);
-        }
+        // ---- exactly one site-build work item -------------------------------
+        // WorkQueue dedupes on an active (type, entity) pair — a retried
+        // webhook converges on the same item instead of double-queueing.
+        (new WorkQueue($this->db))->create(
+            'site_build',
+            'site',
+            $siteId,
+            null,
+            [
+                'reason'  => 'Growth website build — ' . mb_substr($biz, 0, 180) . ' (order ' . $order['public_id'] . ')',
+                'user_id' => $userId,
+                'draft_id' => $draftId,
+            ],
+            40
+        );
 
         // ---- prospect linkage -----------------------------------------------
         if (! empty($offer['prospect_lead_id'])) {

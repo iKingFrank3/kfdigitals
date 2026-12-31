@@ -78,12 +78,14 @@ class VaMetricsService
                 ->countAllResults();
         }
 
-        // staff_audit actions
+        // staff_audit actions — legacy prospect.* rows kept for history;
+        // growth.quote_issued is the post-consolidation offer metric.
         if ($this->db->tableExists('staff_audit')) {
             $auditDay = "actor_id = {$vaId} AND created_at >= '{$day} 00:00:00' AND created_at <= '{$day} 23:59:59'";
             foreach (['prospect.preview' => 'previews_delivered',
                       'prospect.access'   => 'client_access',
-                      'prospect.checkout_link' => 'checkout_links'] as $action => $key) {
+                      'prospect.checkout_link' => 'checkout_links',
+                      'growth.quote_issued'    => 'quotes_issued'] as $action => $key) {
                 $out[$key] = $this->db->table('staff_audit')
                     ->where($auditDay, null, false)->where('action', $action)
                     ->countAllResults();
@@ -102,20 +104,24 @@ class VaMetricsService
             )->getRow('c') ?? 0);
         }
 
-        // production
-        if ($this->db->tableExists('production_tasks')) {
-            $out['prod_started'] = $this->db->table('production_tasks')
-                ->where('va_id', $vaId)
+        // site builds — growth_work_items since the staff consolidation
+        // (assigned_to ↔ va_id; done.updated_at ↔ completed_at; blocked ↔
+        // awaiting_customer "waiting" state).
+        if ($this->db->tableExists('growth_work_items')) {
+            $out['prod_started'] = $this->db->table('growth_work_items')
+                ->where('type', 'site_build')->where('assigned_to', $vaId)
                 ->where('created_at >=', $date . ' 00:00:00')
                 ->where('created_at <=', $date . ' 23:59:59')
                 ->countAllResults();
-            $out['prod_completed'] = $this->db->table('production_tasks')
-                ->where('va_id', $vaId)
-                ->where('completed_at >=', $date . ' 00:00:00')
-                ->where('completed_at <=', $date . ' 23:59:59')
+            $out['prod_completed'] = $this->db->table('growth_work_items')
+                ->where('type', 'site_build')->where('assigned_to', $vaId)
+                ->where('status', 'done')
+                ->where('updated_at >=', $date . ' 00:00:00')
+                ->where('updated_at <=', $date . ' 23:59:59')
                 ->countAllResults();
-            $out['prod_waiting'] = $this->db->table('production_tasks')
-                ->where('va_id', $vaId)->where('status', 'awaiting_customer')
+            $out['prod_waiting'] = $this->db->table('growth_work_items')
+                ->where('type', 'site_build')->where('assigned_to', $vaId)
+                ->where('status', 'blocked')
                 ->countAllResults();
         }
 
@@ -142,6 +148,7 @@ class VaMetricsService
             'qualified_convos'   => 0,
             'previews_sent'      => 0,
             'checkout_links'     => 0,
+            'quotes_issued'      => 0,
             'paid_customers'     => 0,
             'researched'         => 0,
             'first_contacts'     => 0,
@@ -185,23 +192,25 @@ class VaMetricsService
             "SELECT COUNT(*) c FROM leads WHERE lead_status = 'won'{$own}"
         )->getRow('c') ?? 0);
 
-        // audit actions in week
+        // audit actions in week — legacy prospect.* kept for history;
+        // growth.quote_issued is the post-consolidation offer metric.
         if ($this->db->tableExists('staff_audit')) {
             $where = "actor_id = {$vaId} AND created_at BETWEEN '{$from}' AND '{$to}'";
             foreach (['prospect.preview' => 'previews_sent',
-                      'prospect.checkout_link' => 'checkout_links'] as $action => $key) {
+                      'prospect.checkout_link' => 'checkout_links',
+                      'growth.quote_issued'    => 'quotes_issued'] as $action => $key) {
                 $a[$key] = $this->db->table('staff_audit')
                     ->where($where, null, false)->where('action', $action)
                     ->countAllResults();
             }
         }
 
-        // published sites built by this VA (production tasks → user_templates)
-        if ($this->db->tableExists('production_tasks') && $this->db->tableExists('user_templates')) {
+        // published sites built by this VA (site-build work items → user_templates)
+        if ($this->db->tableExists('growth_work_items') && $this->db->tableExists('user_templates')) {
             $a['published_sites'] = (int) ($this->db->query(
                 "SELECT COUNT(DISTINCT ut.id) c FROM user_templates ut
-                 JOIN production_tasks pt ON pt.user_id = ut.user_id
-                 WHERE pt.va_id = {$vaId} AND ut.status = 'published'"
+                 JOIN growth_work_items wi ON wi.entity_type = 'site' AND wi.entity_id = ut.id
+                 WHERE wi.type = 'site_build' AND wi.assigned_to = {$vaId} AND ut.status = 'published'"
             )->getRow('c') ?? 0);
         }
 
@@ -269,7 +278,7 @@ class VaMetricsService
         $own   = $this->db->fieldExists('owner_va_id', 'leads')
             ? ' AND (owner_va_id = ' . $vaId . ' OR owner_va_id IS NULL OR owner_va_id = 0)' : '';
 
-        $out = ['followups' => [], 'warm' => [], 'pending' => [], 'tasks' => []];
+        $out = ['followups' => [], 'warm' => [], 'pending' => [], 'work_items' => 0];
 
         $out['followups'] = $this->db->query(
             "SELECT id, business_name, lead_status, next_followup_date FROM leads
@@ -290,11 +299,11 @@ class VaMetricsService
              ORDER BY last_contact_date ASC LIMIT 20"
         )->getResultArray();
 
-        if ($this->db->tableExists('production_tasks')) {
-            $out['tasks'] = $this->db->table('production_tasks')
-                ->select('id, title, status, missing_assets, created_at')
-                ->where('va_id', $vaId)->whereNotIn('status', ['completed'])
-                ->orderBy('id', 'DESC')->limit(20)->get()->getResultArray();
+        if ($this->db->tableExists('growth_work_items')) {
+            $out['work_items'] = $this->db->table('growth_work_items')
+                ->where('assigned_to', $vaId)
+                ->whereIn('status', ['open', 'claimed', 'in_progress', 'blocked'])
+                ->countAllResults();
         }
         return $out;
     }

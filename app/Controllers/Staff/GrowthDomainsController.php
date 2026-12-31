@@ -2,32 +2,26 @@
 
 namespace App\Controllers\Staff;
 
-use App\Controllers\BaseController;
 use App\Services\Growth\DomainService;
-use CodeIgniter\Database\BaseConnection;
 
 /**
  * Staff domain fulfillment queue — manual register/transfer/connect/
  * assist tasks from DomainService (T2 manual-first design).
  */
-class GrowthDomainsController extends BaseController
+class GrowthDomainsController extends StaffBase
 {
-    private BaseConnection $db;
-
     private function svc(): DomainService
     {
-        $this->db ??= \Config\Database::connect();
         return new DomainService($this->db);
     }
 
     public function index()
     {
-        $this->db ??= \Config\Database::connect();
-        return $this->response->setBody(view('staff/growth/domains', [
+        return $this->response->setBody($this->staffView('growth/domains', [
             'tasks'   => $this->svc()->openTasks(),
             'domains' => $this->db->table('growth_domains')->orderBy('created_at', 'DESC')
                 ->limit(100)->get()->getResultArray(),
-        ]));
+        ], 'growth-domains', 'Domains | KF Staff'));
     }
 
     /** POST — mark a fulfillment task done (registration/transfer/connect complete). */

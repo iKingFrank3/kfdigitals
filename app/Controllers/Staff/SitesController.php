@@ -71,7 +71,7 @@ class SitesController extends StaffBase
         if ($edit) {
             $this->audit('site_edit.exit', 'site', (int) ($edit['site_id'] ?? 0));
         }
-        return $this->ok(['redirect' => '/staff/production']);
+        return $this->ok(['redirect' => '/staff']);
     }
 
     // ------------------------------------------------------------ editor --
@@ -87,7 +87,7 @@ class SitesController extends StaffBase
         if ($manifest === null) {
             return $this->response->setBody($this->staffView('sites_legacy', [
                 'site' => $site,
-            ], 'production', 'Site Builder | KF Staff'));
+            ], 'customers', 'Site Builder | KF Staff'));
         }
 
         $content = $this->editor->workingContent($site);
@@ -112,8 +112,8 @@ class SitesController extends StaffBase
                 'exit'          => '/staff/sites/exit',
                 'seo_check'     => '/staff/sites/seo-check',
             ],
-            'backUrl' => '/staff/production',
-        ], 'production', 'Site Builder | KF Staff'));
+            'backUrl' => '/staff',
+        ], 'customers', 'Site Builder | KF Staff'));
     }
 
     /** GET /staff/sites/frame — iframe render target (preview). */
@@ -230,8 +230,8 @@ class SitesController extends StaffBase
     }
 
     /**
-     * POST /staff/sites/submit-review — mark the site's production task
-     * ready_for_review and email the customer to review + publish.
+     * POST /staff/sites/submit-review — mark the site's site-build work
+     * item done and email the customer to review + publish.
      */
     public function submitReview()
     {
@@ -244,15 +244,24 @@ class SitesController extends StaffBase
         }
         $site = $ctx['site'];
 
-        // Flip the open production task for this site (if any).
-        $task = $this->db->table('production_tasks')
-            ->where('site_id', (int) $site['id'])
-            ->whereNotIn('status', ['completed', 'ready_for_review'])
+        // Flip the open site-build work item for this site (if any). A
+        // system-driven completion: any active state resolves to done —
+        // the staff member who delivered the build owns the resolution.
+        $task = ! $this->db->tableExists('growth_work_items') ? null
+            : $this->db->table('growth_work_items')
+            ->where('type', 'site_build')->where('entity_type', 'site')
+            ->where('entity_id', (int) $site['id'])
+            ->whereIn('status', ['open', 'claimed', 'in_progress', 'blocked'])
             ->orderBy('id', 'DESC')->get(1)->getRowArray();
         if ($task) {
-            $this->db->table('production_tasks')->where('id', (int) $task['id'])->update([
-                'status'     => 'ready_for_review',
-                'updated_at' => date('Y-m-d H:i:s'),
+            $this->db->table('growth_work_items')->where('id', (int) $task['id'])->update([
+                'status'          => 'done',
+                'resolution_json' => json_encode([
+                    'note'        => 'Site submitted for customer review',
+                    'resolved_by' => (int) ($this->staff['id'] ?? 0),
+                    'resolved_at' => gmdate('Y-m-d H:i:s'),
+                ]),
+                'updated_at'      => gmdate('Y-m-d H:i:s'),
             ]);
         }
 
@@ -293,22 +302,22 @@ class SitesController extends StaffBase
     {
         $edit = $_SESSION['staff_edit'] ?? null;
         if (! is_array($edit) || empty($edit['site_id'])) {
-            return redirect()->to('/staff/production');
+            return redirect()->to('/staff');
         }
         if ((int) ($edit['at'] ?? 0) < time() - self::EDIT_TTL) {
             unset($_SESSION['staff_edit']);
-            return redirect()->to('/staff/production');
+            return redirect()->to('/staff');
         }
         // Scope check on every request — a revoked assignment or
         // capability closes the session immediately.
         if (! $this->can('sites.edit_assigned') || ! $this->assignedTo((int) $edit['user_id'])) {
             unset($_SESSION['staff_edit']);
-            return redirect()->to('/staff/production');
+            return redirect()->to('/staff');
         }
         $ctx = $this->editor->siteWithManifest((int) $edit['site_id']);
         if (! $ctx['site'] || (int) $ctx['site']['user_id'] !== (int) $edit['user_id']) {
             unset($_SESSION['staff_edit']);
-            return redirect()->to('/staff/production');
+            return redirect()->to('/staff');
         }
         return $ctx;
     }

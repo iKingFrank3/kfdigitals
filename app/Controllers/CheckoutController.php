@@ -602,31 +602,31 @@ class CheckoutController extends BaseController
 
         // 4b. Sales→build handoff: the lead's owner VA becomes the
         //     build VA (auto-assign on conversion) and gets a
-        //     production task. Unique (user_id, draft_id) makes Stripe
-        //     retries exactly-once; no owner → unassigned queue row.
-        if ($this->db->tableExists('production_tasks')) {
+        //     site-build work item. The queue dedupes on an active
+        //     (type, entity) pair, so Stripe retries converge on the
+        //     same row — no owner → unassigned queue item.
+        if ($this->db->tableExists('growth_work_items')) {
             $ownerVa = null;
             if ($draft['lead_id'] && $this->db->fieldExists('owner_va_id', 'leads')) {
                 $ownerVa = $this->db->table('leads')->select('owner_va_id')
                     ->where('id', $draft['lead_id'])->get()->getRow('owner_va_id');
                 $ownerVa = $ownerVa ? (int) $ownerVa : null;
             }
-            try {
-                $this->db->table('production_tasks')->insert([
-                    'user_id'    => $userId,
-                    'site_id'    => $siteId,
-                    'draft_id'   => (int) $draft['id'],
-                    'va_id'      => $ownerVa,
-                    'title'      => 'Build site — ' . mb_substr((string) $biz, 0, 200),
-                    'status'     => 'pending',
-                    'created_at' => date('Y-m-d H:i:s'),
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-            } catch (\Throwable $e) {
-                // Duplicate (user_id, draft_id) — a retried event. The
-                // task already exists; keep provisioning idempotent.
-                log_message('info', 'production task insert skipped :: ' . $e->getMessage());
-            }
+            (new \App\Services\Growth\WorkQueue($this->db))->create(
+                'site_build',
+                'site',
+                $siteId,
+                null,
+                [
+                    'reason'   => 'Build site — ' . mb_substr((string) $biz, 0, 200),
+                    'user_id'  => $userId,
+                    'draft_id' => (int) $draft['id'],
+                ],
+                40,
+                null,
+                null,
+                $ownerVa
+            );
             if ($ownerVa && $this->db->tableExists('va_user_assignments')) {
                 $this->db->table('va_user_assignments')->ignore(true)->insert([
                     'va_id'       => $ownerVa,
@@ -1019,7 +1019,8 @@ class CheckoutController extends BaseController
      * /custom deposit or full payment completed (metadata.kind =
      * 'custom_template'). Marks the request paid, links or creates the
      * customer account, and queues the brief in service_purchases so it
-     * lands in /staff/services like every other DFY job. Idempotent:
+     * shows on the staff dashboard open-briefs card + customer detail.
+     * Idempotent:
      * bail when the request is already marked paid.
      */
     private function applyCustomRequest(int $requestId, $session): void

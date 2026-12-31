@@ -144,6 +144,10 @@ class GrowthOrdersController extends StaffBase
             'prospect'    => $biz,
         ]);
 
+        $this->audit('growth.quote_issued', 'lead', $prospectId, [
+            'token' => $issued['token'], 'draft_id' => $draftId, 'amount_cents' => $amount,
+        ]);
+
         $base = rtrim((string) env('app.baseURL'), '/');
         $link = $base . '/growth/offer/' . $issued['token'];
 

@@ -86,8 +86,8 @@ final class VaAcademyTest extends CIUnitTestCase
 
     public function testToursStructure(): void
     {
-        foreach (['dashboard', 'leads', 'lead-drawer', 'production', 'domains',
-                  'services', 'today', 'scripts', 'scorecard'] as $name) {
+        foreach (['dashboard', 'leads', 'lead-drawer',
+                  'today', 'scripts', 'scorecard'] as $name) {
             $steps = Tours::for($name);
             $this->assertNotEmpty($steps, "tour {$name} has no steps");
             foreach ($steps as $s) {
@@ -108,9 +108,6 @@ final class VaAcademyTest extends CIUnitTestCase
             'dashboard'  => 'dashboard.php',
             'leads'      => 'leads.php',
             'lead-drawer'=> 'leads.php',
-            'production' => 'production.php',
-            'domains'    => 'domains.php',
-            'services'   => 'services.php',
             'today'      => 'today.php',
             'scripts'    => 'scripts.php',
             'scorecard'  => 'scorecard.php',
@@ -262,8 +259,7 @@ final class VaAcademyTest extends CIUnitTestCase
         // Every tour target page must be in the gate's GET allowlist or
         // a gated VA can't take the tour lessons. Guard the source.
         $src = file_get_contents(APPPATH . 'Filters/StaffAuth.php');
-        foreach (['staff/leads', 'staff/production', 'staff/domains',
-                  'staff/services', 'staff/today', 'staff/scripts',
+        foreach (['staff/leads', 'staff/today', 'staff/scripts',
                   'staff/academy'] as $path) {
             $this->assertStringContainsString("'" . $path . "'", $src, "gate allowlist missing {$path}");
         }

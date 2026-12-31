@@ -2,58 +2,60 @@
 
 namespace App\Controllers\Staff;
 
-/** /staff — ops overview: counts + pending queues. */
+/** /staff — growth-platform overview: revenue, live products, fulfillment pipeline. */
 class DashboardController extends StaffBase
 {
     public function index()
     {
-        $db = $this->db;
+        $db  = $this->db;
+        $now = gmdate('Y-m-d H:i:s');
 
+        // ---- revenue ------------------------------------------------------
+        $monthStart = gmdate('Y-m-01 00:00:00');
+        $rev = $db->table('growth_orders')
+            ->selectSum('expected_amount_cents', 'mtd')
+            ->whereIn('status', ['paid', 'fulfilled', 'partially_refunded'])
+            ->where('paid_at >=', $monthStart)
+            ->get()->getRowArray();
+        $revAll = $db->table('growth_orders')
+            ->selectSum('expected_amount_cents', 'total')
+            ->whereIn('status', ['paid', 'fulfilled', 'partially_refunded'])
+            ->get()->getRowArray();
+
+        // ---- live products -------------------------------------------------
         $counts = [
-            'customers'    => $db->table('users')->where('role', 'user')->countAllResults(),
-            'sites'        => $db->table('user_templates')->countAllResults(),
-            'live_sites'   => $db->table('user_templates')->where('status', 'published')->countAllResults(),
-            'paid_plans'   => $db->table('user_templates')->whereIn('plan', ['business', 'pro'])->countAllResults(),
-            'pending_domains' => $db->table('domain_requests')->where('status', 'pending')->countAllResults(),
-            'open_briefs'  => $db->table('service_purchases')->whereIn('status', ['requested', 'in_progress'])->countAllResults(),
-            'new_leads'    => $db->table('leads')->where('lead_status', 'new')->countAllResults(),
+            'orders_mtd'      => $db->table('growth_orders')->whereIn('status', ['paid', 'fulfilled'])->where('paid_at >=', $monthStart)->countAllResults(),
+            'seo_subs'        => $db->table('growth_subscriptions')->whereIn('status', ['active', 'trialing', 'past_due'])->countAllResults(),
+            'leases'          => $db->table('asset_leases')->where('status', 'active')->countAllResults(),
+            'leases_expiring' => $db->table('asset_leases')->where('status', 'active')->where('ends_at <=', gmdate('Y-m-d H:i:s', strtotime('+30 days')))->countAllResults(),
+            'hosting'         => $db->table('hosting_entitlements')->where('status', 'active')->countAllResults(),
+            'comp_expiring'   => $db->table('hosting_entitlements')->where('status', 'active')->where('comp_until IS NOT NULL', null, false)->where('comp_until <=', gmdate('Y-m-d H:i:s', strtotime('+30 days')))->countAllResults(),
+            'domains_active'  => $db->table('growth_domains')->where('status', 'active')->countAllResults(),
+            'new_leads'       => $db->table('leads')->where('lead_status', 'new')->countAllResults(),
+            'customers'       => $db->table('users')->where('role', 'user')->countAllResults(),
         ];
 
-        // Rough MRR: plan monthly-equivalent across active paid sites.
-        // (No ut.plan = hp.slug join — collation mismatch between tables.)
-        $mrr    = 0;
-        $prices = [];
-        foreach ($db->table('hosting_plans')->get()->getResultArray() as $p) {
-            $prices[$p['slug']] = $p;
-        }
-        $rows = $db->table('user_templates')
-            ->select('plan, billing_cycle')
-            ->whereIn('plan', ['business', 'pro'])
-            ->get()->getResultArray();
-        foreach ($rows as $r) {
-            $p    = $prices[$r['plan']] ?? [];
-            $mrr += ($r['billing_cycle'] ?? 'monthly') === 'yearly'
-                ? (int) round(((int) ($p['yearly_price_cents'] ?? 0)) / 12)
-                : (int) ($p['price_cents'] ?? 0);
+        // ---- fulfillment pipeline ------------------------------------------
+        $pipeline = [
+            'domain_tasks'  => $db->table('domain_fulfillment_tasks')->whereIn('status', ['pending', 'in_progress'])->countAllResults(),
+            'exports_open'  => $db->table('website_exports')->whereIn('status', ['queued', 'building'])->countAllResults(),
+            'exports_failed' => $db->table('website_exports')->where('status', 'failed')->countAllResults(),
+            'dns_pending'   => $db->table('domain_requests')->where('status', 'pending')->countAllResults(),
+            'orders_review' => $db->table('growth_orders')->where('status', 'review')->countAllResults(),
+            'open_briefs'   => $db->table('service_purchases')->whereIn('status', ['requested', 'in_progress'])->countAllResults(),
+        ];
+        if ($db->tableExists('growth_work_items')) {
+            $pipeline['work_items'] = $db->table('growth_work_items')->whereNotIn('status', ['done', 'cancelled'])->countAllResults();
         }
 
-        // Production queue: VAs see their open tasks; admins also see the
-        // unassigned lane. Cap-gated so the card only renders for grantees.
-        if ($db->tableExists('production_tasks')) {
-            if ($this->can('production.view_assigned')) {
-                $counts['my_tasks'] = $db->table('production_tasks')
-                    ->where('va_id', (int) ($this->staff['id'] ?? 0))
-                    ->whereNotIn('status', ['completed'])->countAllResults();
-            }
-            if ($this->isAdmin()) {
-                $counts['unassigned_tasks'] = $db->table('production_tasks')
-                    ->where('va_id IS NULL', null, false)
-                    ->whereNotIn('status', ['completed'])->countAllResults();
-            }
-        }
+        // ---- recent orders -------------------------------------------------
+        $recent = $db->table('growth_orders o')
+            ->select('o.id, o.public_id, o.status, o.expected_amount_cents, o.currency, o.paid_at, o.created_at, f.purpose, u.email')
+            ->join('growth_offers f', 'f.id = o.offer_id', 'left')
+            ->join('users u', 'u.id = o.buyer_user_id', 'left')
+            ->orderBy('o.id', 'DESC')->limit(10)->get()->getResultArray();
 
-        // Admin oversight: VAs awaiting Academy sign-off + missing today's
-        // daily report — the two daily triage numbers.
+        // ---- admin triage --------------------------------------------------
         if ($this->isAdmin()) {
             if ($db->tableExists('va_onboarding')) {
                 $counts['awaiting_signoff'] = $db->table('va_onboarding')
@@ -66,16 +68,12 @@ class DashboardController extends StaffBase
             }
         }
 
-        $recent = $db->table('users u')
-            ->select('u.id, u.email, u.username, u.first_name, u.last_name, u.created_at, COUNT(ut.id) AS sites')
-            ->join('user_templates ut', 'ut.user_id = u.id', 'left')
-            ->where('u.role', 'user')
-            ->groupBy('u.id')->orderBy('u.id', 'DESC')->limit(8)->get()->getResultArray();
-
         return $this->response->setBody($this->staffView('dashboard', [
-            'counts' => $counts,
-            'mrr'    => $mrr,
-            'recent' => $recent,
+            'counts'   => $counts,
+            'pipeline' => $pipeline,
+            'mrr_mtd'  => (int) ($rev['mtd'] ?? 0),
+            'rev_all'  => (int) ($revAll['total'] ?? 0),
+            'recent'   => $recent,
         ], 'dashboard', 'Staff Dashboard | KF Digitals'));
     }
 }

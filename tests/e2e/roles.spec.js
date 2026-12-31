@@ -29,9 +29,10 @@ const CREDS = {
 
 const STAFF_GETS = [
   '/staff', '/staff/customers', '/staff/customers/9', '/staff/team',
-  '/staff/leads', '/staff/production', '/staff/sites/edit', '/staff/sites/frame',
+  '/staff/leads', '/staff/sites/edit', '/staff/sites/frame',
   '/staff/inbox', '/staff/reports', '/staff/reports/data', '/staff/email',
-  '/staff/domains', '/staff/services', '/staff/health', '/staff/funnel',
+  '/staff/health', '/staff/funnel',
+  '/staff/growth/orders', '/staff/growth/domains', '/staff/growth/hosting', '/staff/growth/exports',
 ];
 const ACCOUNT_GETS = [
   '/account', '/account/settings', '/account/site', '/account/site/frame',
@@ -207,8 +208,8 @@ test('customer: cannot POST admin/staff endpoints', async ({ page }) => {
 test('va(assigned): cap-granted pages render', async ({ page }) => {
   test.skip(!CREDS.va.email, 'VA_EMAIL/VA_PASSWORD not set');
   await login(page, CREDS.va);
-  for (const p of ['/staff', '/staff/customers', '/staff/leads', '/staff/production',
-                   '/staff/domains', '/staff/services', '/staff/inbox', '/staff/funnel']) {
+  for (const p of ['/staff', '/staff/customers', '/staff/leads',
+                   '/staff/inbox', '/staff/funnel']) {
     const r = await get(page, p);
     expect(r.status, p).toBe(200);
     expect(r.html, p).not.toMatch(PHP_ERR);
@@ -298,7 +299,7 @@ test('admin: every /staff/* page renders', async ({ page }) => {
   await login(page, CREDS.admin);
   for (const p of STAFF_GETS) {
     const r = await get(page, p);
-    // sites/edit + sites/frame redirect to /staff/production without a
+    // sites/edit + sites/frame redirect to /staff without a
     // staff_edit session — follow the chain and assert the landing page.
     expect(r.status, p).toBe(200);
     expect(r.html, p).not.toMatch(PHP_ERR);

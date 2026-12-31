@@ -52,8 +52,12 @@ class CustomersController extends StaffBase
             'purchases' => $this->db->table('service_purchases')
                 ->where('user_id', $id)->orderBy('id', 'DESC')->limit(20)->get()->getResultArray(),
             'leadCount' => $this->db->table('leads')->where('username', (string) $user['username'])->countAllResults(),
-            'domains'   => $this->db->table('domain_requests')
+            'domains'   => $this->db->table('growth_domains')
                 ->where('user_id', $id)->orderBy('id', 'DESC')->limit(10)->get()->getResultArray(),
+            'orders'    => $this->db->table('growth_orders o')
+                ->select('o.id, o.public_id, o.status, o.expected_amount_cents, o.paid_at, f.purpose')
+                ->join('growth_offers f', 'f.id = o.offer_id', 'left')
+                ->where('o.buyer_user_id', $id)->orderBy('o.id', 'DESC')->limit(10)->get()->getResultArray(),
             'plans'     => $this->db->table('hosting_plans')->where('is_active', 1)->get()->getResultArray(),
             'isAdmin'   => $this->isAdmin(),
         ], 'customers', 'Customer #' . $id . ' | KF Staff'));

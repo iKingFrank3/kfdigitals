@@ -101,18 +101,6 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
     <div class="flex-1 overflow-y-auto p-4 text-sm">
         <div id="ldMeta" class="text-xs text-gray-500 mb-4"></div>
         <div class="flex flex-wrap gap-2 mb-4" data-tour="ld-actions">
-            <?php if ($can('sites.create_preview')): ?>
-            <select id="ldTpl" class="!w-auto !py-1.5 text-xs">
-                <?php foreach ($templates as $t): ?>
-                <option value="<?= (int) $t['id'] ?>"><?= esc($t['name']) ?> (<?= esc($t['template_type']) ?>)</option>
-                <?php endforeach; ?>
-            </select>
-            <button id="ldPreview" class="px-3 py-1.5 rounded-lg bg-brand-500/20 text-brand-300 text-xs font-semibold">Create preview</button>
-            <button id="ldAccess" class="px-3 py-1.5 rounded-lg bg-green-500/20 text-green-300 text-xs font-semibold">Get client access</button>
-            <?php endif; ?>
-            <?php if ($can('checkout.create_link')): ?>
-            <button id="ldCheckout" class="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-semibold">Copy checkout link</button>
-            <?php endif; ?>
             <?php if ($can('leads.assign') && ($role ?? 'va') !== 'admin'): ?>
             <button id="ldClaim" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-semibold hidden">Claim lead</button>
             <?php endif; ?>
@@ -162,8 +150,6 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
 
 <script>
 var LEAD_CAPS = {
-    preview: <?= $can('sites.create_preview') ? 'true' : 'false' ?>,
-    checkout: <?= $can('checkout.create_link') ? 'true' : 'false' ?>,
     interactions: <?= $can('leads.interactions') ? 'true' : 'false' ?>
 };
 document.getElementById('addBtn')?.addEventListener('click', function () { document.getElementById('addForm').classList.toggle('hidden'); });
@@ -199,9 +185,6 @@ function openDrawer(id) {
             'status ' + esc((l.lead_status || '').replace(/_/g, ' '));
         var ldScripts = document.getElementById('ldScripts');
         if (ldScripts) ldScripts.href = '/staff/scripts?lead=' + id + '&business=' + encodeURIComponent(l.business_name || '');
-        // Restore the lead's planned template (blank = first option).
-        var ldTplSel = document.getElementById('ldTpl');
-        if (ldTplSel) ldTplSel.value = l.template_id || ldTplSel.options[0].value;
         var hist = '';
         (j.interactions || []).forEach(function (i) {
             hist += '<div class="glass rounded-lg p-2"><div class="flex justify-between text-gray-500"><span class="font-semibold text-gray-300">' + esc(i.kind) + '</span><span>' + esc((i.created_at || '').slice(0, 16)) + '</span></div>' +
@@ -216,12 +199,8 @@ function openDrawer(id) {
         }
         var links = '';
         (j.drafts || []).forEach(function (d) {
-            var actions = '';
-            if (['paid', 'expired', 'abandoned'].indexOf(d.status) === -1) {
-                actions = ' <button class="dAccess px-1.5 py-0.5 rounded bg-green-500/20 text-green-300 text-[10px]" data-draft="' + d.id + '">access</button>';
-            }
             var acc = d.access_code ? ' <span class="font-mono text-amber-300/70">' + esc(d.access_code) + '</span>' : '';
-            links += '<div><a class="text-brand-300" href="/create/' + esc(d.code) + '" target="_blank">draft #' + d.id + ' (' + esc(d.status) + ')</a>' + acc + actions + '</div>';
+            links += '<div><a class="text-brand-300" href="/create/' + esc(d.code) + '" target="_blank">draft #' + d.id + ' (' + esc(d.status) + ')</a>' + acc + '</div>';
         });
         document.getElementById('ldLinks').innerHTML = links;
         // Prime the edit form with the lead's current details.
@@ -254,71 +233,8 @@ document.querySelectorAll('.lead-row').forEach(function (tr) {
 document.getElementById('ldClose').onclick = closeDrawer;
 document.getElementById('ldOverlay').onclick = closeDrawer;
 
-document.getElementById('ldPreview')?.addEventListener('click', function () {
-    staffPost('prospects/preview', { lead_id: curLead, template_id: document.getElementById('ldTpl').value }).then(function (r) {
-        staffToast(r.message || '', r.success);
-        if (r.success && r.create_url) {
-            document.getElementById('ldLinks').innerHTML =
-                '<div><b class="text-gray-400">View only — share with prospect:</b> <a class="text-brand-300" href="' + r.preview_url + '" target="_blank">' + r.preview_url + '</a></div>' +
-                '<div><b class="text-gray-400">Edit — internal:</b> <a class="text-gray-400" href="' + r.create_url + '" target="_blank">' + r.create_url + '</a></div>' +
-                (r.copy_text ? '<button id="ldPvCopy" class="mt-1 px-2.5 py-1 rounded bg-brand-500/20 text-brand-300 font-semibold">Copy message</button>' : '');
-            if (r.copy_text) {
-                document.getElementById('ldPvCopy').onclick = function () {
-                    if (navigator.clipboard) { navigator.clipboard.writeText(r.copy_text); staffToast('Copied — paste it to the prospect', true); }
-                };
-            }
-        }
-    });
-});
-// Template choice persists as the lead's planned template — the same
-// value feeds Create preview, so picking once sets both.
-document.getElementById('ldTpl')?.addEventListener('change', function () {
-    staffPost('leads/update', { id: curLead, template_id: this.value }).then(function (r) {
-        staffToast(r.message || '', r.success);
-    });
-});
-document.getElementById('ldCheckout')?.addEventListener('click', function () {
-    staffPost('prospects/checkout', { lead_id: curLead }).then(function (r) {
-        staffToast(r.message || '', r.success);
-        if (r.success && r.checkout_url) {
-            document.getElementById('ldLinks').innerHTML = '<div><a class="text-purple-300" href="' + r.checkout_url + '" target="_blank">' + r.checkout_url + '</a></div>';
-            if (navigator.clipboard) navigator.clipboard.writeText(r.checkout_url);
-        }
-    });
-});
-document.getElementById('ldAccess')?.addEventListener('click', function () {
-    staffPost('prospects/access', { lead_id: curLead }).then(function (r) {
-        staffToast(r.message || '', r.success);
-        if (r.success && r.copy_text) {
-            var box = '<div class="glass rounded-lg p-3 text-xs">'
-                + '<div class="mb-1"><b>Portal:</b> <a class="text-brand-300" href="' + r.portal_url + '" target="_blank">' + r.portal_url + '</a></div>'
-                + '<div class="mb-1"><b>Access code:</b> <span class="font-mono text-amber-300">' + esc(r.access_code) + '</span> · <b>Passcode:</b> <span class="font-mono text-amber-300">' + esc(r.passcode) + '</span></div>'
-                + '<button id="ldCopy" class="mt-1 px-2.5 py-1 rounded bg-brand-500/20 text-brand-300 font-semibold">Copy message</button></div>';
-            document.getElementById('ldLinks').insertAdjacentHTML('afterbegin', box);
-            document.getElementById('ldCopy').onclick = function () {
-                if (navigator.clipboard) { navigator.clipboard.writeText(r.copy_text); staffToast('Copied — paste it to the client', true); }
-            };
-        }
-    });
-});
-// Draft access minting (rendered rows in the history links area)
-document.getElementById('ldLinks').addEventListener('click', function (e) {
-    if (!e.target.classList.contains('dAccess')) return;
-    staffPost('prospects/access', { draft_id: e.target.dataset.draft }).then(function (r) {
-        staffToast(r.message || '', r.success);
-        if (r.success && r.copy_text) {
-            var box = '<div class="glass rounded-lg p-3 text-xs">'
-                + '<div class="mb-1"><b>Portal:</b> <a class="text-brand-300" href="' + r.portal_url + '" target="_blank">' + r.portal_url + '</a></div>'
-                + '<div class="mb-1"><b>Access code:</b> <span class="font-mono text-amber-300">' + esc(r.access_code) + '</span> · <b>Passcode:</b> <span class="font-mono text-amber-300">' + esc(r.passcode) + '</span></div>'
-                + '<button class="dCopy mt-1 px-2.5 py-1 rounded bg-brand-500/20 text-brand-300 font-semibold" data-text="' + esc(r.copy_text).replace(/"/g, '&quot;') + '">Copy message</button></div>';
-            e.target.closest('div').insertAdjacentHTML('afterend', box);
-        }
-    });
-    if (e.target.classList.contains('dCopy') && navigator.clipboard) {
-        navigator.clipboard.writeText(e.target.dataset.text || '');
-        staffToast('Copied — paste it to the client', true);
-    }
-});
+// Checkout/access for a lead is issued as a growth offer now —
+// see /staff/growth/orders (quotes) bound to this prospect.
 document.getElementById('ldClaim')?.addEventListener('click', function () {
     staffPost('leads/claim', { lead_id: curLead }).then(function (r) {
         staffToast(r.message || '', r.success);

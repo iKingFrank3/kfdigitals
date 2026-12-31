@@ -29,11 +29,10 @@ final class VaCapabilitiesTest extends CIUnitTestCase
     public function testPhaseOneRegistryShape(): void
     {
         $caps = StaffCapabilities::phase(1);
-        $this->assertCount(10, $caps);
+        $this->assertCount(6, $caps);
         foreach (['leads.manage', 'leads.assign', 'leads.interactions',
-                  'sites.create_preview', 'sites.edit_assigned', 'sites.submit_review',
-                  'checkout.create_link', 'production.view_assigned',
-                  'production.manage_assigned', 'customers.communicate'] as $key) {
+                  'sites.edit_assigned', 'sites.submit_review',
+                  'customers.communicate'] as $key) {
             $this->assertContains($key, $caps);
             $this->assertTrue(StaffCapabilities::exists($key));
             $meta = StaffCapabilities::all()[$key];
@@ -48,7 +47,7 @@ final class VaCapabilitiesTest extends CIUnitTestCase
         $set = StaffCapabilities::defaultVaSet();
         $this->assertContains('leads.manage', $set);
         $this->assertNotContains('leads.assign', $set);
-        $this->assertCount(9, $set);
+        $this->assertCount(5, $set);
     }
 
     public function testPhaseTwoRegistryShape(): void
@@ -197,9 +196,7 @@ final class VaCapabilitiesTest extends CIUnitTestCase
     {
         $routes = file_get_contents(ROOTPATH . 'app/Config/Routes.php');
         foreach (['sites/enter', 'sites/save', 'sites/submit-review',
-                  'prospects/preview', 'prospects/checkout',
-                  'leads/interactions', 'team/capabilities',
-                  'production/status'] as $r) {
+                  'leads/interactions', 'team/capabilities'] as $r) {
             $this->assertStringContainsString("'{$r}'", $routes, $r . ' route missing');
         }
         // No staff publish/discard surface — the draft-only contract.

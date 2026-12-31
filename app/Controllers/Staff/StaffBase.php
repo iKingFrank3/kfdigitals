@@ -71,7 +71,7 @@ class StaffBase extends BaseController
         // Gated VAs in training mode may GET the tour pages the onboarding
         // gate allows (StaffAuth allowlist). Their POSTs never reach here —
         // the filter 403s every non-Academy write — so the cap check on a
-        // GET only broke the Academy tours (e.g. production.view_assigned).
+        // GET only broke the Academy tours.
         if (! empty($_SESSION['va_training'])
             && in_array(strtoupper((string) $this->request->getMethod()), ['GET', 'HEAD'], true)) {
             return null;

@@ -13,7 +13,8 @@ use App\Services\StripeCheckout;
  *                          Stripe Checkout (kind='custom_template')
  *   GET  /custom/thanks    return_url after payment / free confirmation
  *
- * Free requests sit at status='new' and surface in /staff/services.
+ * Free requests sit at status='new' and surface on the staff dashboard
+ * open-briefs card + customer detail (service_purchases).
  * Paid requests are completed by CheckoutController::applyCustomRequest
  * (webhook): marks paid, links/creates the user, queues the DFY brief.
  */

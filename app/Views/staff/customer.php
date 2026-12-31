@@ -1,4 +1,4 @@
-<?php /** /staff/customers/{id} — detail. Vars: $customer,$sites,$purchases,$leadCount,$domains,$plans,$isAdmin,$can,$vaFlags */
+<?php /** /staff/customers/{id} — detail. Vars: $customer,$sites,$purchases,$leadCount,$domains,$orders,$plans,$isAdmin,$can,$vaFlags */
 $vaFlags = $vaFlags ?? ['can_edit_templates' => 0, 'can_view_analytics' => 0, 'can_manage_subscription' => 0];
 $canEdit  = !empty($isAdmin) || (int) ($vaFlags['can_edit_templates'] ?? 0);
 $canView  = !empty($isAdmin) || (int) ($vaFlags['can_view_analytics'] ?? 0);
@@ -68,21 +68,31 @@ $stBadge = ['purchased'=>'bg-white/10 text-gray-300','requested'=>'bg-amber-500/
             <?php endforeach; ?>
             <?php if (empty($purchases)): ?><div class="text-sm text-gray-500">No purchases</div><?php endif; ?>
             <div class="text-xs text-gray-500 mt-3">Leads: <?= (int) $leadCount ?></div>
+            <?php if (! empty($orders)): ?>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mt-4 mb-2">Growth orders</h3>
+            <?php foreach ($orders as $o): $os = (string) $o['status']; ?>
+            <div class="flex justify-between items-center text-sm py-1.5 border-b border-white/5 last:border-0">
+                <span class="font-mono text-xs"><?= esc($o['public_id'] ?: '#' . $o['id']) ?> <span class="text-gray-500"><?= esc(str_replace('_', ' ', (string) $o['purpose'])) ?></span></span>
+                <span class="flex items-center gap-2 text-gray-500"><?= $d((int) $o['expected_amount_cents']) ?>
+                    <span class="badge <?= in_array($os, ['paid', 'fulfilled'], true) ? 'bg-green-500/20 text-green-300' : 'bg-amber-500/20 text-amber-300' ?>"><?= esc(strtoupper($os)) ?></span></span>
+            </div>
+            <?php endforeach; ?>
+            <?php endif; ?>
             <?php else: ?>
             <div class="text-sm text-gray-600">Billing details hidden — analytics access not enabled for this assignment.</div>
             <div class="text-xs text-gray-500 mt-3">Leads: <?= (int) $leadCount ?></div>
             <?php endif; ?>
         </div>
-        <!-- Domain requests -->
+        <!-- Customer domains (growth registry) -->
         <div class="glass rounded-2xl p-5">
-            <h2 class="font-bold mb-3">Domain requests</h2>
+            <h2 class="font-bold mb-3">Domains</h2>
             <?php foreach ($domains as $r): ?>
             <div class="flex justify-between text-sm py-1.5 border-b border-white/5 last:border-0">
-                <span><?= esc($r['host']) ?> <span class="text-gray-500">(<?= esc($r['kind']) ?>/<?= esc($r['action']) ?>)</span></span>
-                <span class="badge <?= $r['status'] === 'done' ? 'bg-green-500/20 text-green-300' : ($r['status'] === 'failed' ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300') ?>"><?= esc(strtoupper($r['status'])) ?></span>
+                <span><?= esc($r['host']) ?> <span class="text-gray-500">(<?= esc(str_replace('_', ' ', (string) $r['owner_type'])) ?>)</span></span>
+                <span class="badge <?= $r['status'] === 'active' ? 'bg-green-500/20 text-green-300' : ($r['status'] === 'transferred' ? 'bg-sky-500/20 text-sky-300' : 'bg-amber-500/20 text-amber-300') ?>"><?= esc(strtoupper($r['status'])) ?></span>
             </div>
             <?php endforeach; ?>
-            <?php if (empty($domains)): ?><div class="text-sm text-gray-500">No requests</div><?php endif; ?>
+            <?php if (empty($domains)): ?><div class="text-sm text-gray-500">No domains</div><?php endif; ?>
         </div>
     </div>
 </div>

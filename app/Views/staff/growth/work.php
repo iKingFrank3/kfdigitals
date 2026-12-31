@@ -20,6 +20,7 @@ $typeLabels = [
     'seo_recommendation'     => 'SEO recommendation',
     'cro_recommendation'     => 'CRO recommendation',
     'copy_sale'              => 'Copy sale',
+    'site_build'             => 'Site build',
 ];
 $qs = function (array $over = []) use ($filters) {
     $p = array_filter(array_merge([

@@ -33,7 +33,7 @@ class SecuritySurfaceTest extends CIUnitTestCase
 
     public function testStaffRoutesStayBehindStaffGate(): void
     {
-        foreach (['staff', 'staff/leads', 'staff/prospects/preview', 'staff/admin/settings'] as $u) {
+        foreach (['staff', 'staff/leads', 'staff/growth/orders', 'staff/admin/settings'] as $u) {
             $this->assertTrue($this->covered($u, 'staff'), "staff gate missing for {$u}");
         }
     }

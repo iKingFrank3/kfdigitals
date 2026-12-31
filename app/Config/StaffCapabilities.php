@@ -30,11 +30,6 @@ class StaffCapabilities
             'description' => 'Record calls, emails, meetings and notes on owned leads.',
             'phase'       => 1,
         ],
-        'sites.create_preview' => [
-            'label'       => 'Create site previews',
-            'description' => 'Mint a builder draft for a lead and share the /create link.',
-            'phase'       => 1,
-        ],
         'sites.edit_assigned' => [
             'label'       => 'Edit assigned sites',
             'description' => 'Scoped editor session into an assigned customer\'s site (no publish).',
@@ -43,21 +38,6 @@ class StaffCapabilities
         'sites.submit_review' => [
             'label'       => 'Submit for review',
             'description' => 'Mark a site ready for the customer to review and publish.',
-            'phase'       => 1,
-        ],
-        'checkout.create_link' => [
-            'label'       => 'Create checkout links',
-            'description' => 'Produce a /checkout link from a live draft at catalog prices.',
-            'phase'       => 1,
-        ],
-        'production.view_assigned' => [
-            'label'       => 'View production queue',
-            'description' => 'See own production tasks.',
-            'phase'       => 1,
-        ],
-        'production.manage_assigned' => [
-            'label'       => 'Manage production tasks',
-            'description' => 'Update status, notes and missing-assets on own tasks.',
             'phase'       => 1,
         ],
         'customers.communicate' => [

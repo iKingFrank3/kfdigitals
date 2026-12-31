@@ -47,9 +47,9 @@ class VaProvisionMuse extends BaseCommand
         'leads.manage',
         'leads.interactions',
         'leads.assign',
-        'sites.create_preview',
         'sites.edit_assigned',
-        'checkout.create_link',
+        'growth_orders.view',
+        'growth_orders.manage',
     ];
 
     public function run(array $params)

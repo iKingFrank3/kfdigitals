@@ -295,14 +295,6 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('leads/interactions',      'Staff\LeadsController::interactions', ['filter' => 'staff:cap,leads.interactions']);
     $routes->post('leads/owner',             'Staff\LeadsController::owner', ['filter' => 'staff:admin']);
     $routes->post('leads/claim',             'Staff\LeadsController::claim', ['filter' => 'staff:cap,leads.assign']);
-    $routes->post('prospects/preview',       'Staff\ProspectsController::preview', ['filter' => 'staff:cap,sites.create_preview']);
-    $routes->post('prospects/checkout',      'Staff\ProspectsController::checkoutLink', ['filter' => 'staff:cap,checkout.create_link']);
-    $routes->post('prospects/access',        'Staff\ProspectsController::access',       ['filter' => 'staff:cap,sites.create_preview']);
-    $routes->get('production',               'Staff\ProductionController::index');
-    $routes->post('production/status',       'Staff\ProductionController::status', ['filter' => 'staff:cap,production.manage_assigned']);
-    $routes->post('production/note',         'Staff\ProductionController::note', ['filter' => 'staff:cap,production.manage_assigned']);
-    $routes->post('production/missing',      'Staff\ProductionController::missing', ['filter' => 'staff:cap,production.manage_assigned']);
-    $routes->post('production/assign',       'Staff\ProductionController::assign', ['filter' => 'staff:admin']);
     $routes->post('sites/enter',             'Staff\SitesController::enter', ['filter' => 'staff:cap,sites.edit_assigned']);
     $routes->get('sites/edit',               'Staff\SitesController::edit', ['filter' => 'staff:cap,sites.edit_assigned']);
     $routes->get('sites/frame',              'Staff\SitesController::frame', ['filter' => 'staff:cap,sites.edit_assigned']);
@@ -330,13 +322,7 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('compliance/suppression/lift', 'Staff\ComplianceController::suppressionLift', ['filter' => 'staff:admin']);
     $routes->post('compliance/report',       'Staff\ComplianceController::reportUpdate', ['filter' => 'staff:admin']);
     $routes->post('compliance/privacy',      'Staff\ComplianceController::privacyUpdate', ['filter' => 'staff:admin']);
-    $routes->get('domains',                  'Staff\DomainsController::index');
-    $routes->post('domains/resolve',         'Staff\DomainsController::resolve');
-    $routes->post('domains/run',             'Staff\DomainsController::run');
-    $routes->get('services',                 'Staff\ServicesController::index');
     $routes->get('health',                   'Staff\HealthController::index', ['filter' => 'staff:admin']);
-    $routes->post('services/status',         'Staff\ServicesController::status');
-    $routes->post('services/fulfillment',    'Staff\ServicesController::fulfillment');
     $routes->get('funnel',                   'Staff\FunnelController::index', ['filter' => 'staff:cap,funnel.view']);
     // ---- Growth market research (staff-only) ----
     $routes->get('growth/markets',                    'Staff\GrowthMarketsController::index', ['filter' => 'staff:cap,markets.view']);
@@ -417,6 +403,11 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/domains/tasks/(:num)/complete',       'Staff\GrowthDomainsController::complete/$1',          ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/domains/tasks/(:num)/block',          'Staff\GrowthDomainsController::block/$1',             ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->post('growth/domains/transferable',                'Staff\GrowthDomainsController::listTransfer',         ['filter' => 'staff:cap,growth_orders.manage']);
+    // ---- Growth exports + hosting (P8.7/P8.8 — T2) ----
+    $routes->get('growth/exports',                              'Staff\GrowthExportsController::index',                ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/exports/(:num)/requeue',              'Staff\GrowthExportsController::requeue/$1',           ['filter' => 'staff:cap,growth_orders.manage']);
+    $routes->get('growth/hosting',                              'Staff\GrowthHostingController::index',                ['filter' => 'staff:cap,growth_orders.view']);
+    $routes->post('growth/hosting/(:num)/cancel',               'Staff\GrowthHostingController::cancel/$1',            ['filter' => 'staff:cap,growth_orders.manage']);
     // ---- VA Academy + daily ops --------------------------------------
     // Literal routes before the (:segment) module catch-all.
     $routes->get('academy',                  'Staff\AcademyController::index');

@@ -4,7 +4,8 @@ namespace App\Controllers\Staff;
 
 /**
  * /staff/leads — the sales pipeline: filter, transition, add, log
- * interactions, mint preview/checkout links (via ProspectsController).
+ * interactions. Checkout links for prospects are issued as growth
+ * offers (staff/growth/orders quotes), not the retired preview flow.
  *
  * Ownership: a VA may touch leads they own (owner_va_id = me) or
  * unowned claimable leads. Admins see everything and can reassign
@@ -84,11 +85,6 @@ class LeadsController extends StaffBase
             'choosable'    => self::CHOOSABLE,
             'counts'       => $statusCounts,
             'interactions' => $counts,
-            'templates'    => $this->db->table('templates t')
-                ->select('t.id, t.name, t.slug, t.template_type, i.name AS industry_name')
-                ->join('industries i', 'i.id = t.industry_id', 'left')
-                ->where('t.is_active', 1)->orderBy('i.name, t.template_type')
-                ->get()->getResultArray(),
             'status'       => $status,
             'priority'     => $priority,
             'mine'         => $mine,

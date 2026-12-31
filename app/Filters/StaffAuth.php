@@ -97,8 +97,7 @@ class StaffAuth implements FilterInterface
      *
      * Allowlist:
      *   GET  /staff, /staff/academy*, /staff/today, /staff/scripts,
-     *        /staff/leads (+/{id}/detail), /staff/production,
-     *        /staff/domains, /staff/services   — read-only tour pages
+     *        /staff/leads (+/{id}/detail)    — read-only tour pages
      *   POST /staff/academy/*                 — progress + quiz writes
      * Everything else: GET → /staff/academy redirect, POST → 403 JSON.
      */
@@ -114,8 +113,7 @@ class StaffAuth implements FilterInterface
         $path = trim($request->getUri()->getPath(), '/');
         $allowedGet = static function (string $p): bool {
             if (in_array($p, ['staff', 'staff/today', 'staff/scripts',
-                              'staff/leads', 'staff/production',
-                              'staff/domains', 'staff/services'], true)) {
+                              'staff/leads'], true)) {
                 return true;
             }
             return str_starts_with($p, 'staff/academy')

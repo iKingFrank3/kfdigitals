@@ -7,7 +7,7 @@ namespace App\Controllers\Staff;
  *
  * VAs see their own stats only; admins get a per-VA selector plus the
  * team aggregate. All metrics derive from tables that already exist —
- * lead_interactions, leads.owner_va_id, production_tasks — no schema.
+ * lead_interactions, leads.owner_va_id, growth_work_items — no schema.
  */
 class ReportsController extends StaffBase
 {
@@ -93,15 +93,23 @@ class ReportsController extends StaffBase
         $out['conversion']['checkout_sent'] = $out['pipeline']['checkout_sent'] ?? 0;
         $out['conversion']['won']           = $out['pipeline']['won']           ?? 0;
 
-        // ---- production throughput ------------------------------------
-        if ($this->db->tableExists('production_tasks')) {
-            $pw = $vaId > 0 ? "va_id = {$vaId} AND " : '';
-            $open = $this->db->table('production_tasks')
-                ->where($pw . "status != 'completed'", null, false)->countAllResults();
-            $done = $this->db->query(
-                "SELECT COUNT(*) c, AVG(DATEDIFF(COALESCE(completed_at, NOW()), created_at)) avg_days
-                 FROM production_tasks WHERE {$pw}status = 'completed' AND completed_at >= '{$since}'"
-            )->getRowArray();
+        // ---- build throughput -----------------------------------------
+        // Site-build work lives in growth_work_items since the staff
+        // consolidation; done rows carry resolution_json.resolved_at.
+        if ($this->db->tableExists('growth_work_items')) {
+            $b = $this->db->table('growth_work_items')->where('type', 'site_build');
+            if ($vaId > 0) {
+                $b->where('assigned_to', $vaId);
+            }
+            $open = (clone $b)->whereIn('status', ['open', 'claimed', 'in_progress', 'blocked'])
+                ->countAllResults();
+            $b2 = $this->db->table('growth_work_items')->where('type', 'site_build')
+                ->where('status', 'done')->where('updated_at >=', $since);
+            if ($vaId > 0) {
+                $b2->where('assigned_to', $vaId);
+            }
+            $done = $b2->select('COUNT(*) c, AVG(DATEDIFF(COALESCE(updated_at, UTC_TIMESTAMP()), created_at)) avg_days')
+                ->get()->getRowArray();
             $out['production'] = [
                 'open'      => (int) $open,
                 'completed' => (int) ($done['c'] ?? 0),

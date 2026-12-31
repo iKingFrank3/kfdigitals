@@ -25,7 +25,7 @@ class WorkQueue
         'market_validation', 'evidence_verification', 'sourcing_followup',
         'provider_recruitment', 'lead_matching', 'highticket_sales',
         'rental_management', 'renewal', 'seo_recommendation',
-        'cro_recommendation', 'copy_sale',
+        'cro_recommendation', 'copy_sale', 'site_build',
     ];
 
     /** status => allowed next states */

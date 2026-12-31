@@ -3,8 +3,8 @@
 namespace Tests\Unit;
 
 use App\Controllers\FunnelController;
-use App\Controllers\Staff\ProspectsController;
 use App\Models\DraftModel;
+use App\Templates\Manifest;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\ControllerTestTrait;
 use CodeIgniter\Test\Mock\MockEmail;
@@ -17,7 +17,8 @@ use Config\Services;
  * email out of sequence.
  *
  * Contracts:
- *   - ProspectsController::preview mints a draft that stays live ~30 days.
+ *   - Staff-minted drafts (the shape the retired ProspectsController wrote)
+ *     stay live ~30 days.
  *   - saveEmail on a staff-minted draft + staff session still saves the
  *     lead/token but sends NO email.
  *   - A self-serve draft in the same request flow still sends the link.
@@ -153,41 +154,35 @@ class StaffDraftLifecycleTest extends CIUnitTestCase
     }
 
     /**
-     * Build ProspectsController without StaffBase::initController — the
-     * session can't start post-output in CLI, and everything preview()
-     * needs (request/db/staff) can be injected directly.
+     * Mint a staff draft the way the retired ProspectsController did —
+     * the staff-minted shape is still a live state: FunnelController's
+     * save/publish paths recognise created_by_staff_id rows.
      */
-    private function prospectsController(int $staffId): ProspectsController
-    {
-        $ctrl = new ProspectsController();
-        $ref  = new \ReflectionClass($ctrl);
-        foreach ([
-            'request'   => $this->request,
-            'response'  => $this->response,
-            'logger'    => service('logger'),
-            'db'        => $this->dbx,
-            'staff'     => ['id' => $staffId],
-            'staffRole' => 'va',
-        ] as $prop => $val) {
-            $p = $ref->getProperty($prop);
-            $p->setAccessible(true);
-            $p->setValue($ctrl, $val);
-        }
-        return $ctrl;
-    }
-
     private function mintStaffDraft(int $staffId, int $leadId, int $tplId): array
     {
-        $this->request->setGlobal('post', [
-            'lead_id'     => $leadId,
-            'template_id' => $tplId,
-        ]);
-        $res  = $this->prospectsController($staffId)->preview();
-        $body = json_decode(strip_tags((string) $res->getBody()), true);
-        $this->assertTrue($body['success'] ?? false, 'staff preview failed: ' . (string) $res->getBody());
-        $draft = (new DraftModel())->find((int) $body['draft_id']);
+        $tpl    = $this->dbx->table('templates')->where('id', $tplId)->get()->getRowArray();
+        $preset = Manifest::exists((string) $tpl['slug'])
+            ? Manifest::preset((string) $tpl['slug'])
+            : [];
+
+        $drafts = new DraftModel();
+        $draft  = $drafts->createDraft((int) $tpl['id'], [
+            'utm_source'   => 'staff',
+            'utm_medium'   => 'va_preview',
+            'utm_campaign' => 'staff-' . $staffId,
+        ], $preset);
+
+        $patch = [
+            'lead_id'    => $leadId,
+            'expires_at' => date('Y-m-d H:i:s', strtotime('+30 days')),
+        ];
+        if ($this->dbx->fieldExists('created_by_staff_id', 'site_drafts')) {
+            $patch['created_by_staff_id'] = $staffId;
+        }
+        $drafts->update($draft['id'], $patch);
+
         $this->ids['site_drafts'][] = (int) $draft['id'];
-        return $draft;
+        return (new DraftModel())->find((int) $draft['id']);
     }
 
     /** Counting email mock — send() increments instead of delivering. */

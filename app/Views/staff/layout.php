@@ -20,56 +20,75 @@ if ($training) {
     $nav[] = ['scorecard','/staff/scorecard','fa-chart-line',     'Scorecard'];
 }
 // Cap-gated entries: appear only for staff holding the capability.
+// ['_hdr', 'Label'] renders a section header, not a link — keeps the
+// flat nav array while grouping by business line.
+$sales = [];
 if ($can('customers.view')) {
-    $nav[] = ['customers', '/staff/customers','fa-users', 'Customers'];
+    $sales[] = ['customers', '/staff/customers','fa-users', 'Customers'];
 }
-$nav[] = ['leads', '/staff/leads', 'fa-user-plus', 'Leads'];
+$sales[] = ['leads', '/staff/leads', 'fa-user-plus', 'Leads'];
 if ($can('inbox.manage')) {
-    $nav[] = ['inbox', '/staff/inbox', 'fa-inbox', 'Inbox'];
+    $sales[] = ['inbox', '/staff/inbox', 'fa-inbox', 'Inbox'];
 }
-$nav[] = ['domains',  '/staff/domains',  'fa-globe',     'Domain requests'];
-$nav[] = ['services', '/staff/services', 'fa-briefcase', 'DFY briefs'];
 if ($can('funnel.view')) {
-    $nav[] = ['funnel', '/staff/funnel', 'fa-filter', 'Funnel'];
+    $sales[] = ['funnel', '/staff/funnel', 'fa-filter', 'Funnel'];
+}
+if ($sales) {
+    $nav[] = ['_hdr', 'Sales'];
+    $nav   = array_merge($nav, $sales);
+}
+
+$growth = [];
+if ($can('growth_orders.view')) {
+    $growth[] = ['growth-orders',    '/staff/growth/orders',    'fa-receipt',               'Orders'];
+    $growth[] = ['growth-leases',    '/staff/growth/leases',    'fa-key',                   'Leases'];
+    $growth[] = ['growth-domains',   '/staff/growth/domains',   'fa-earth-americas',        'Domains'];
+    $growth[] = ['growth-hosting',   '/staff/growth/hosting',   'fa-server',                'Hosting'];
+    $growth[] = ['growth-seo',       '/staff/growth/seo',       'fa-magnifying-glass-chart','SEO'];
+    $growth[] = ['growth-exports',   '/staff/growth/exports',   'fa-file-export',           'Exports'];
+    $growth[] = ['growth-expansion', '/staff/growth/expansion', 'fa-arrow-trend-up',        'Expansion'];
 }
 if ($can('markets.view')) {
-    $nav[] = ['growth-markets', '/staff/growth/markets', 'fa-magnifying-glass-chart', 'Markets'];
+    $growth[] = ['growth-markets', '/staff/growth/markets', 'fa-magnifying-glass-chart', 'Markets'];
 }
 if ($can('assets.view')) {
-    $nav[] = ['growth-assets', '/staff/growth/assets', 'fa-city', 'Assets'];
-}
-if ($can('workitems.view')) {
-    $nav[] = ['growth-work', '/staff/growth/work', 'fa-list-check', 'Work queue'];
+    $growth[] = ['growth-assets', '/staff/growth/assets', 'fa-city', 'Assets'];
 }
 if ($can('providers.view')) {
-    $nav[] = ['growth-providers', '/staff/growth/providers', 'fa-id-card', 'Providers'];
+    $growth[] = ['growth-providers', '/staff/growth/providers', 'fa-id-card', 'Providers'];
 }
 if ($can('consumer_leads.view')) {
-    $nav[] = ['growth-leads', '/staff/growth/leads', 'fa-address-book', 'Consumer leads'];
-    $nav[] = ['growth-demand', '/staff/growth/demand', 'fa-chart-line', 'Demand'];
+    $growth[] = ['growth-leads', '/staff/growth/leads', 'fa-address-book', 'Consumer leads'];
+    $growth[] = ['growth-demand', '/staff/growth/demand', 'fa-chart-line', 'Demand'];
 }
-if ($can('growth_orders.view')) {
-    $nav[] = ['growth-orders', '/staff/growth/orders', 'fa-receipt', 'Orders'];
-    $nav[] = ['growth-leases', '/staff/growth/leases', 'fa-key', 'Leases'];
-    $nav[] = ['growth-seo', '/staff/growth/seo', 'fa-magnifying-glass-chart', 'SEO'];
-    $nav[] = ['growth-expansion', '/staff/growth/expansion', 'fa-arrow-trend-up', 'Expansion'];
-    $nav[] = ['growth-domains', '/staff/growth/domains', 'fa-earth-americas', 'Domains'];
+if ($can('workitems.view')) {
+    $growth[] = ['growth-work', '/staff/growth/work', 'fa-list-check', 'Work queue'];
 }
-if ($can('production.view_assigned')) {
-    $nav[] = ['production', '/staff/production', 'fa-screwdriver-wrench', 'Production'];
+if ($growth) {
+    $nav[] = ['_hdr', 'Growth products'];
+    $nav   = array_merge($nav, $growth);
 }
+
+$admin = [];
 if ($can('reports.view')) {
-    $nav[] = ['reports', '/staff/reports', 'fa-chart-column', 'Reports'];
+    $admin[] = ['reports', '/staff/reports', 'fa-chart-column', 'Reports'];
 }
 if ($isAdmin) {
-    $nav[] = ['reports-daily', '/staff/reports/daily', 'fa-clipboard-check', 'Daily reports'];
-    $nav[] = ['academy-admin', '/staff/academy/admin', 'fa-user-graduate',   'Academy admin'];
-    $nav[] = ['email',  '/staff/email',  'fa-envelope-open-text', 'Email'];
-    $nav[] = ['compliance', '/staff/compliance', 'fa-shield-halved', 'Compliance'];
-    $nav[] = ['team',   '/staff/team',   'fa-people-group',       'Team'];
-    $nav[] = ['health', '/staff/health', 'fa-heart-pulse',        'System health'];
+    $admin[] = ['reports-daily', '/staff/reports/daily', 'fa-clipboard-check', 'Daily reports'];
+    $admin[] = ['academy-admin', '/staff/academy/admin', 'fa-user-graduate',   'Academy admin'];
+    $admin[] = ['email',  '/staff/email',  'fa-envelope-open-text', 'Email'];
+    $admin[] = ['compliance', '/staff/compliance', 'fa-shield-halved', 'Compliance'];
+    $admin[] = ['team',   '/staff/team',   'fa-people-group',       'Team'];
+    $admin[] = ['health', '/staff/health', 'fa-heart-pulse',        'System health'];
+}
+if ($admin) {
+    $nav[] = ['_hdr', 'Admin'];
+    $nav   = array_merge($nav, $admin);
 }
 $link = function ($n) use ($active) {
+    if ($n[0] === '_hdr') {
+        return '<div class="px-4 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-gray-600">' . esc($n[1]) . '</div>';
+    }
     $on = $active === $n[0];
     $cls = $on ? 'bg-brand-500/15 text-brand-300' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200';
     return '<a href="' . $n[1] . '" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition ' . $cls . '"><i class="fas ' . $n[2] . ' w-4"></i>' . esc($n[3]) . '</a>';
