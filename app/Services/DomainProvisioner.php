@@ -151,15 +151,15 @@ class DomainProvisioner
 
     // ------------------------------------------------------------ helpers --
 
-    /** /home/{user}/{host} — mirrors the {host}/ dir layout of new/newsales. */
+    /** /home/{user}/{host} — mirrors the {host}/ dir layout of new.kfdigitals.com. */
     private function hostDir(string $host): string
     {
         return $this->homeDir . '/' . $host;
     }
 
     /**
-     * Point {host}/public at the shared app's public — identical to the
-     * newsales symlink step in deploy-staging.sh.
+     * Point {host}/public at the shared app's public — the same symlink
+     * layout the staging deploy uses for new.kfdigitals.com.
      */
     private function linkDocroot(string $dir): bool
     {

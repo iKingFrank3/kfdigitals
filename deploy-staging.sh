@@ -1,9 +1,8 @@
 #!/bin/bash
 # =============================================================================
 # KF Digitals CI4 — Staging deploy
-# Deploys the single app to both staging hosts:
+# Deploys the single app to the staging host:
 #   new.kfdigitals.com      (main site docroot -> app/public)
-#   newsales.kfdigitals.com (symlinked to the same app/public — one app, two hosts)
 #
 # Usage:  ./deploy-staging.sh            # full deploy (rsync + composer + migrate)
 #         ./deploy-staging.sh --files    # rsync only (no composer/migrate)
@@ -30,14 +29,14 @@ fi
 SSH="ssh -p $SSH_PORT -i $SSH_KEY -o BatchMode=yes $SSH_HOST"
 RSYNC_SSH="ssh -p $SSH_PORT -i $SSH_KEY -o BatchMode=yes"
 
-echo "==> 0/4  Build template CSS (Tailwind → public/assets/templates/site.css)"
+echo "==> 0/3  Build template CSS (Tailwind → public/assets/templates/site.css)"
 if [ -d "$LOCAL_APP/node_modules" ]; then
     (cd "$LOCAL_APP" && npm run --silent build:css)
 else
     echo "    node_modules missing — run 'npm install' once; shipping last built site.css"
 fi
 
-echo "==> 1/4  Rsync app -> $REMOTE_APP"
+echo "==> 1/3  Rsync app -> $REMOTE_APP"
 # WARNING: the local drive presents every file as 0700 and `rsync -a` copies
 # those modes verbatim — LiteSpeed (nobody) then can't traverse the docroot
 # and the whole site 404s. macOS ships openrsync, which silently ignores
@@ -77,25 +76,14 @@ if [[ "${1:-}" == "--files" ]]; then
     exit 0
 fi
 
-echo "==> 2/4  Link newsales docroot -> shared app/public"
-$SSH 'mkdir -p /home/kfdigita/newsales.kfdigitals.com && \
-      rm -rf /home/kfdigita/newsales.kfdigitals.com/public && \
-      ln -sfn /home/kfdigita/new.kfdigitals.com/public /home/kfdigita/newsales.kfdigitals.com/public'
-
-echo "==> 3/4  Composer install (no-dev) + permissions"
+echo "==> 2/3  Composer install (no-dev) + permissions"
 $SSH "cd $REMOTE_APP && composer install --no-dev --optimize-autoloader --quiet && \
       chmod -R 0755 public && chmod -R 0775 writable"
 
-echo "==> 4/4  Run migrations"
+echo "==> 3/3  Run migrations"
 $SSH "cd $REMOTE_APP && php spark migrate --all 2>&1 | tail -5"
 
 echo ""
 echo "==> Deploy complete. Verify:"
 echo "    https://new.kfdigitals.com/"
 echo "    https://new.kfdigitals.com/login"
-echo "    https://newsales.kfdigitals.com/"
-echo "    https://newsales.kfdigitals.com/templates/hvac"
-echo "    https://new.kfdigitals.com/"
-echo "    https://new.kfdigitals.com/login"
-echo "    https://newsales.kfdigitals.com/"
-echo "    https://newsales.kfdigitals.com/templates/hvac"

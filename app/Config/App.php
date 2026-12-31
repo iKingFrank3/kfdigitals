@@ -40,7 +40,6 @@ class App extends BaseConfig
         'kfdigitals.com',
         'www.kfdigitals.com',
         'new.kfdigitals.com',
-        'newsales.kfdigitals.com',
         'localhost',
         '127.0.0.1',
     ];
