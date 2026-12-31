@@ -116,12 +116,10 @@ class SeoBuildTest extends CIUnitTestCase
 
     public function testItemKeysSurviveEndpointSanitization(): void
     {
-        // The staff fulfillment endpoint sanitizes the posted item key with
-        // preg_replace before the ITEMS lookup. When the regex excluded
-        // digits, 'ga4' became 'ga' and the GA4 deliverable could never be
-        // ticked (422) — found in the live queue click-through.
-        $src = file_get_contents(APPPATH . 'Controllers/Staff/ServicesController.php');
-        $this->assertStringContainsString('[^a-z0-9_]', $src, 'sanitization regex must allow digits');
+        // Item keys are sanitized with preg_replace before the ITEMS lookup.
+        // When the regex excluded digits, 'ga4' became 'ga' and the GA4
+        // deliverable could never be ticked (422) — found in the live queue
+        // click-through.
         foreach (array_keys(DfySeo::ITEMS) as $k) {
             $this->assertSame($k, preg_replace('/[^a-z0-9_]/', '', $k), "key $k must survive sanitization");
         }

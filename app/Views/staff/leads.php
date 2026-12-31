@@ -7,7 +7,7 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
 ?>
 <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
-        <h1 class="text-2xl font-bold">Leads <span class="text-sm font-normal text-gray-500">(<?= (int) $total ?>)</span></h1>
+        <h1 class="text-2xl font-bold">Prospects <span class="text-sm font-normal text-gray-500">(<?= (int) $total ?>)</span></h1>
         <div class="flex items-center gap-2" data-tour="leads-filters">
             <form method="get" action="/staff/leads" class="flex gap-2">
                 <input type="hidden" name="status" value="<?= esc($status, 'attr') ?>">
@@ -21,7 +21,7 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
                 <button class="px-3 py-1.5 rounded-xl gradient-accent text-xs font-semibold">Search</button>
             </form>
             <?php if ($can('leads.manage')): ?>
-            <button id="addBtn" data-tour="leads-add" class="px-3 py-1.5 rounded-xl bg-green-500/20 text-green-300 text-xs font-semibold">+ Add lead</button>
+            <button id="addBtn" data-tour="leads-add" class="px-3 py-1.5 rounded-xl bg-green-500/20 text-green-300 text-xs font-semibold">+ Add prospect</button>
             <?php endif; ?>
         </div>
     </div>
@@ -37,9 +37,9 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
         <?php endforeach; ?>
     </div>
 
-    <!-- Add-lead drawer -->
+    <!-- Add-prospect drawer -->
     <div id="addForm" class="glass rounded-2xl p-5 mb-5 hidden">
-        <h2 class="font-bold mb-3 text-sm">New lead</h2>
+        <h2 class="font-bold mb-3 text-sm">New prospect</h2>
         <div class="grid md:grid-cols-3 gap-3 text-sm">
             <input id="alName" placeholder="Business name *" class="!py-2">
             <input id="alEmail" placeholder="Email" class="!py-2">
@@ -49,7 +49,7 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
             <select id="alPri" class="!py-2"><option value="medium">Medium priority</option><option value="high">High</option><option value="low">Low</option></select>
         </div>
         <textarea id="alNotes" placeholder="Notes" rows="2" class="!py-2 mt-3"></textarea>
-        <button id="alSave" class="px-4 py-2 rounded-xl gradient-accent text-xs font-semibold mt-3">Save lead</button>
+        <button id="alSave" class="px-4 py-2 rounded-xl gradient-accent text-xs font-semibold mt-3">Save prospect</button>
     </div>
 
     <div class="glass rounded-2xl p-5 overflow-x-auto">
@@ -79,7 +79,7 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
                 </td>
             </tr>
             <?php endforeach; ?>
-            <?php if (empty($leads)): ?><tr><td colspan="8" class="text-center text-gray-500 py-6">No leads match</td></tr><?php endif; ?>
+            <?php if (empty($leads)): ?><tr><td colspan="8" class="text-center text-gray-500 py-6">No prospects match</td></tr><?php endif; ?>
             </tbody>
         </table>
         <?php if ($pages > 1): ?>
@@ -92,28 +92,27 @@ $qs = function ($over = []) use ($status, $priority, $q, $mine) {
     </div>
 </div>
 
-<!-- Lead detail slide-over -->
+<!-- Prospect detail slide-over -->
 <div id="leadDrawer" class="fixed inset-y-0 right-0 w-full sm:w-[26rem] bg-surface-900 border-l border-white/10 shadow-2xl transform translate-x-full transition-transform z-50 flex flex-col">
     <div class="p-4 border-b border-white/10 flex items-center justify-between">
-        <b id="ldName">Lead</b>
+        <b id="ldName">Prospect</b>
         <button id="ldClose" class="text-gray-500 hover:text-white text-lg leading-none">&times;</button>
     </div>
     <div class="flex-1 overflow-y-auto p-4 text-sm">
         <div id="ldMeta" class="text-xs text-gray-500 mb-4"></div>
         <div class="flex flex-wrap gap-2 mb-4" data-tour="ld-actions">
             <?php if ($can('leads.assign') && ($role ?? 'va') !== 'admin'): ?>
-            <button id="ldClaim" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-semibold hidden">Claim lead</button>
+            <button id="ldClaim" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-semibold hidden">Claim prospect</button>
             <?php endif; ?>
-            <a id="ldScripts" href="/staff/scripts" target="_blank" data-tour="ld-scripts" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-semibold"><i class="fas fa-message mr-1"></i>Scripts</a>
             <?php if ($can('leads.manage')): ?>
             <button id="ldEdit" class="px-3 py-1.5 rounded-lg bg-white/10 text-gray-300 text-xs font-semibold"><i class="fas fa-pen mr-1"></i>Edit</button>
             <?php endif; ?>
         </div>
         <?php if ($can('leads.manage')): ?>
-        <!-- Edit-lead panel — corrects details on an existing lead; the
+        <!-- Edit-lead panel — corrects details on an existing prospect; the
              diff is logged to History automatically. -->
         <div id="ldEditForm" class="glass rounded-xl p-3 mb-4 hidden">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Edit lead</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Edit prospect</h3>
             <div class="grid grid-cols-2 gap-2 text-xs">
                 <input id="leName"  placeholder="Business name *" class="!py-1.5 col-span-2">
                 <input id="leEmail" placeholder="Email" class="!py-1.5">
@@ -176,15 +175,13 @@ var curLead = 0;
 function openDrawer(id) {
     curLead = id;
     fetch('/staff/leads/' + id + '/detail').then(function (r) { return r.json(); }).then(function (j) {
-        if (!j.success) { staffToast(j.message || 'Cannot open lead', false); return; }
+        if (!j.success) { staffToast(j.message || 'Cannot open prospect', false); return; }
         var l = j.lead;
-        document.getElementById('ldName').textContent = l.business_name || ('Lead #' + id);
+        document.getElementById('ldName').textContent = l.business_name || ('Prospect #' + id);
         document.getElementById('ldMeta').innerHTML =
             (l.email ? esc(l.email) + ' · ' : '') + (l.phone ? esc(l.phone) + ' · ' : '') +
             (l.city || l.state ? esc([l.city, l.state].filter(Boolean).join(', ')) + ' · ' : '') +
             'status ' + esc((l.lead_status || '').replace(/_/g, ' '));
-        var ldScripts = document.getElementById('ldScripts');
-        if (ldScripts) ldScripts.href = '/staff/scripts?lead=' + id + '&business=' + encodeURIComponent(l.business_name || '');
         var hist = '';
         (j.interactions || []).forEach(function (i) {
             hist += '<div class="glass rounded-lg p-2"><div class="flex justify-between text-gray-500"><span class="font-semibold text-gray-300">' + esc(i.kind) + '</span><span>' + esc((i.created_at || '').slice(0, 16)) + '</span></div>' +
@@ -272,36 +269,4 @@ document.getElementById('liSave')?.addEventListener('click', function () {
         if (r.success) { document.getElementById('liBody').value = ''; openDrawer(curLead); }
     });
 });
-</script>
-<?= \App\Academy\Tours::script('leads', 'tour.leads') ?>
-<script>
-// Drawer-leg of the leads tour: after the list steps, clicking a row
-// (auto-opened by the tour) continues inside the drawer.
-(function () {
-    var m = location.search.match(/[?&]tour=([a-z0-9-]+)/i);
-    if (!m || m[1] !== 'leads') return;
-    window.KFTourDrawer = function () {
-        var steps = <?= json_encode(\App\Academy\Tours::for('lead-drawer') ?? [], JSON_UNESCAPED_SLASHES) ?>;
-        if (steps.length) {
-            window.KF_TOUR = { tour: 'lead-drawer', steps: steps, lesson: 'tour.leads' };
-        }
-    };
-    // Chain: when the list tour finishes, open the first lead and run the drawer leg.
-    var orig = window.KF_TOUR_DONE;
-    window.KF_TOUR_DONE = function (done) {
-        if (orig) orig(done);
-        if (done && window.KF_TOUR && window.KF_TOUR.tour === 'leads') {
-            var first = document.querySelector('.lead-row');
-            if (first) first.click();
-        }
-    };
-    // Swap config when the drawer opens mid-tour.
-    var _open = openDrawer;
-    openDrawer = function (id) {
-        _open(id);
-        if (window.KF_TOUR && window.KF_TOUR.tour === 'lead-drawer' && window.KFTour) {
-            window.KFTour.start();
-        }
-    };
-})();
 </script>

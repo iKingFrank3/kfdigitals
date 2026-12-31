@@ -15,7 +15,7 @@ $badge = [
 ?>
 <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
     <div>
-        <h1 class="text-xl font-bold text-gray-900">Consumer leads</h1>
+        <h1 class="text-xl font-bold text-gray-900">Leads</h1>
         <p class="text-sm text-gray-500">Encrypted demand intake from market assets. Contact data is never listed here — individual reveal on the detail page is audited.</p>
     </div>
     <a href="/staff/growth/demand" class="text-sm text-brand-600 hover:text-brand-800 font-medium">Demand dashboard &rarr;</a>

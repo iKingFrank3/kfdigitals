@@ -5,40 +5,19 @@
     <div class="glass rounded-2xl p-5 mb-6">
         <h2 class="font-bold mb-3">Staff accounts</h2>
         <table class="std">
-            <thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Role</th><th>Status</th><th>Onboarding</th><th>Last login</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead>
             <tbody>
             <?php foreach ($team as $t): ?>
             <tr>
                 <td class="font-semibold"><?= esc(trim($t['first_name'] . ' ' . $t['last_name']) ?: '—') ?></td>
                 <td><?= esc($t['email']) ?></td>
                 <td class="text-gray-500"><?= esc($t['username']) ?></td>
-                <td><span class="badge <?= $t['role'] === 'admin' ? 'bg-brand-500/20 text-brand-300' : 'bg-amber-500/20 text-amber-300' ?>"><?= esc(strtoupper($t['role'])) ?></span></td>
+                <td><span class="badge <?= $t['role'] === 'admin' ? 'bg-brand-500/20 text-brand-300' : 'bg-amber-500/20 text-amber-300' ?>"><?= esc($t['role'] === 'va' ? 'STAFF' : strtoupper($t['role'])) ?></span></td>
                 <td><span class="badge <?= $t['is_active'] ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300' ?>"><?= $t['is_active'] ? 'ACTIVE' : 'INACTIVE' ?></span></td>
-                <td>
-                    <?php if ($t['role'] === 'va'):
-                        $ob = $onboarding[(int) $t['id']] ?? ['status' => 'not_started', 'percent' => 0];
-                        $obBadge = ['not_started' => 'bg-white/10 text-gray-400', 'in_progress' => 'bg-brand-500/20 text-brand-300',
-                                    'awaiting_signoff' => 'bg-amber-500/20 text-amber-300', 'complete' => 'bg-green-500/20 text-green-300'];
-                    ?>
-                    <div class="flex items-center gap-2">
-                        <span class="badge <?= $obBadge[$ob['status']] ?? 'bg-white/10' ?>"><?= esc(strtoupper(str_replace('_', ' ', $ob['status']))) ?></span>
-                        <div class="w-14 h-1.5 rounded-full bg-white/10 overflow-hidden" title="<?= (int) $ob['percent'] ?>%"><div class="h-full gradient-accent" style="width:<?= (int) $ob['percent'] ?>%"></div></div>
-                        <a href="/staff/academy/admin?va=<?= (int) $t['id'] ?>" class="text-brand-300 text-xs hover:underline" title="Academy detail">detail</a>
-                    </div>
-                    <?php else: ?>
-                    <span class="text-xs text-gray-600">—</span>
-                    <?php endif; ?>
-                </td>
                 <td class="text-gray-500 text-xs"><?= esc(substr((string) $t['last_login'], 0, 16) ?: 'never') ?></td>
                 <td class="text-right whitespace-nowrap">
-                    <?php if ($t['role'] === 'va'):
-                        $obst = ($onboarding[(int) $t['id']]['status'] ?? 'not_started'); ?>
+                    <?php if ($t['role'] === 'va'): ?>
                     <button class="cap-toggle px-2.5 py-1 rounded-lg bg-brand-500/15 text-brand-300 text-xs font-semibold" data-id="<?= (int) $t['id'] ?>">Capabilities</button>
-                    <?php if ($obst !== 'complete'): ?>
-                    <button class="ob-act px-2.5 py-1 rounded-lg bg-green-500/15 text-green-300 text-xs font-semibold" data-va="<?= (int) $t['id'] ?>" data-act="signoff" title="Complete onboarding and grant working capabilities">Sign off</button>
-                    <?php else: ?>
-                    <button class="ob-act px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-semibold" data-va="<?= (int) $t['id'] ?>" data-act="require-onboarding" title="Send back through the Academy">Require onboarding</button>
-                    <?php endif; ?>
                     <?php endif; ?>
                     <button class="tgl px-2.5 py-1 rounded-lg <?= $t['is_active'] ? 'bg-red-500/15 text-red-300' : 'bg-green-500/15 text-green-300' ?> text-xs font-semibold" data-id="<?= (int) $t['id'] ?>"><?= $t['is_active'] ? 'Deactivate' : 'Activate' ?></button>
                     <button class="rst px-2.5 py-1 rounded-lg bg-white/10 text-gray-300 text-xs font-semibold" data-id="<?= (int) $t['id'] ?>">Reset pw</button>
@@ -68,9 +47,9 @@
     </div>
 
     <div class="grid lg:grid-cols-2 gap-4">
-        <!-- Create VA -->
+        <!-- Create staff account -->
         <div class="glass rounded-2xl p-5">
-            <h2 class="font-bold mb-3">Create VA account</h2>
+            <h2 class="font-bold mb-3">Create staff account</h2>
             <div class="space-y-3 text-sm">
                 <div class="grid grid-cols-2 gap-3">
                     <input id="vaFirst" placeholder="First name" class="!py-2">
@@ -81,13 +60,13 @@
                     <input id="vaUser" placeholder="Username" class="!py-2">
                     <input id="vaPass" type="text" placeholder="Password (8+)" class="!py-2">
                 </div>
-                <button id="vaCreate" class="px-4 py-2 rounded-xl gradient-accent text-sm font-semibold w-full">Create VA</button>
-                <div class="text-xs text-gray-500"><i class="fas fa-graduation-cap mr-1"></i>New VAs start in the Academy — working capabilities are granted at admin sign-off, not at creation.</div>
+                <button id="vaCreate" class="px-4 py-2 rounded-xl gradient-accent text-sm font-semibold w-full">Create staff account</button>
+                <div class="text-xs text-gray-500"><i class="fas fa-key mr-1"></i>New accounts get no page access until you grant capabilities below.</div>
             </div>
         </div>
-        <!-- Assign VA to customer -->
+        <!-- Assign staff to customer -->
         <div class="glass rounded-2xl p-5">
-            <h2 class="font-bold mb-3">VA assignments</h2>
+            <h2 class="font-bold mb-3">Staff assignments</h2>
             <div class="flex gap-2 mb-3">
                 <select id="asVa" class="!py-2">
                     <?php foreach ($team as $t): if ($t['role'] !== 'va' || ! $t['is_active']) continue; ?>
@@ -133,16 +112,6 @@ document.getElementById('asBtn').onclick = function () {
 };
 document.querySelectorAll('.un').forEach(function (b) {
     b.onclick = function () { staffPost('team/assign', { va_id: b.dataset.va, user_id: b.dataset.user, action: 'unassign' }).then(function (r) { staffToast(r.message || '', r.success); if (r.success) setTimeout(function () { location.reload(); }, 700); }); };
-});
-document.querySelectorAll('.ob-act').forEach(function (b) {
-    b.onclick = function () {
-        var label = { signoff: 'Sign off this VA and grant working capabilities?', 'require-onboarding': 'Send this VA back through onboarding?' }[b.dataset.act];
-        if (!confirm(label)) return;
-        staffPost('academy/' + b.dataset.act, { user_id: b.dataset.va }).then(function (r) {
-            staffToast(r.message || '', r.success);
-            if (r.success) setTimeout(function () { location.reload(); }, 900);
-        });
-    };
 });
 document.querySelectorAll('.cap-toggle').forEach(function (b) {
     b.onclick = function () {

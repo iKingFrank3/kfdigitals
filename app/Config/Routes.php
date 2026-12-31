@@ -310,8 +310,6 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->get('inbox/item/(:alpha)/(:num)', 'Staff\InboxController::item/$1/$2', ['filter' => 'staff:cap,inbox.manage']);
     $routes->post('inbox/status',            'Staff\InboxController::status', ['filter' => 'staff:cap,inbox.manage']);
     $routes->post('inbox/assign',            'Staff\InboxController::assign', ['filter' => 'staff:cap,inbox.manage']);
-    $routes->get('reports',                  'Staff\ReportsController::index', ['filter' => 'staff:cap,reports.view']);
-    $routes->get('reports/data',             'Staff\ReportsController::data', ['filter' => 'staff:cap,reports.view']);
     $routes->get('email',                    'Staff\EmailController::index', ['filter' => 'staff:admin']);
     $routes->post('email/test',              'Staff\EmailController::test', ['filter' => 'staff:admin']);
     $routes->post('email/send',              'Staff\EmailController::send', ['filter' => 'staff:admin']);
@@ -408,26 +406,6 @@ $routes->group('staff', ['filter' => 'staff'], static function ($routes) {
     $routes->post('growth/exports/(:num)/requeue',              'Staff\GrowthExportsController::requeue/$1',           ['filter' => 'staff:cap,growth_orders.manage']);
     $routes->get('growth/hosting',                              'Staff\GrowthHostingController::index',                ['filter' => 'staff:cap,growth_orders.view']);
     $routes->post('growth/hosting/(:num)/cancel',               'Staff\GrowthHostingController::cancel/$1',            ['filter' => 'staff:cap,growth_orders.manage']);
-    // ---- VA Academy + daily ops --------------------------------------
-    // Literal routes before the (:segment) module catch-all.
-    $routes->get('academy',                  'Staff\AcademyController::index');
-    $routes->get('academy/admin',            'Staff\AcademyController::admin', ['filter' => 'staff:admin']);
-    $routes->post('academy/signoff',         'Staff\AcademyController::signoff', ['filter' => 'staff:admin']);
-    $routes->post('academy/require-onboarding', 'Staff\AcademyController::requireOnboarding', ['filter' => 'staff:admin']);
-    $routes->post('academy/reset',           'Staff\AcademyController::reset', ['filter' => 'staff:admin']);
-    $routes->post('academy/founder-checklist', 'Staff\AcademyController::founderChecklist', ['filter' => 'staff:admin']);
-    $routes->post('academy/complete',        'Staff\AcademyController::complete');
-    $routes->post('academy/quiz',            'Staff\AcademyController::quiz');
-    $routes->get('academy/manifest',         'Staff\AcademyController::manifest');
-    $routes->get('academy/(:segment)',       'Staff\AcademyController::module/$1');
-    $routes->get('today',                    'Staff\TodayController::index');
-    $routes->post('today/checklist',         'Staff\TodayController::checklist');
-    $routes->post('today/report',            'Staff\TodayController::report');
-    $routes->get('scorecard',                'Staff\ScorecardController::index');
-    $routes->post('scorecard/review',        'Staff\ScorecardController::review', ['filter' => 'staff:admin']);
-    $routes->get('scripts',                  'Staff\ScriptsController::index');
-    $routes->get('reports/daily',            'Staff\DailyReportsController::index', ['filter' => 'staff:admin']);
-    $routes->post('reports/daily/review',    'Staff\DailyReportsController::review', ['filter' => 'staff:admin']);
 });
 
 // ==================================================== legacy AJAX APIs =====

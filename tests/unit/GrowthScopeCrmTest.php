@@ -2,7 +2,6 @@
 
 namespace Tests\Unit;
 
-use App\Academy\Modules;
 use App\Controllers\Staff\GrowthMarketsController;
 use App\Services\Growth\MarketRegistry;
 use App\Services\Growth\ResearchScope;
@@ -313,36 +312,5 @@ class GrowthScopeCrmTest extends CIUnitTestCase
         $html = $ctrl->brief($mid);
         $this->assertStringContainsString('CRM prospects', $html);
         $this->assertStringContainsString('Visible Plumbing ' . $this->key, $html);
-    }
-
-    // ----------------------------------------------------------- training ---
-
-    public function testMarketResearchTrainingModuleRegistered(): void
-    {
-        $module = Modules::find('market-research');
-        $this->assertNotNull($module, 'training module must exist in the academy course');
-        $this->assertSame('Market research & evidence discipline', $module['title']);
-        $this->assertCount(3, $module['lessons']);
-        $this->assertGreaterThanOrEqual(4, count($module['quiz']));
-
-        // Structure sanity — every quiz question has options and a valid correct index.
-        foreach ($module['quiz'] as $q) {
-            $this->assertArrayHasKey('options', $q);
-            $this->assertArrayHasKey($q['correct'], $q['options'], 'correct index must resolve to a real option');
-        }
-
-        // The evidence-discipline lesson must carry the core contract rule.
-        $evidenceLesson = null;
-        foreach ($module['lessons'] as $l) {
-            if ($l['key'] === 'research.evidence') {
-                $evidenceLesson = $l;
-            }
-        }
-        $this->assertNotNull($evidenceLesson);
-        $this->assertStringContainsString('Unknown is never zero', $evidenceLesson['body']);
-
-        // One ack lesson gates completion — the safety rules require acknowledgment.
-        $ack = array_filter($module['lessons'], static fn ($l) => ($l['type'] ?? '') === 'ack');
-        $this->assertNotEmpty($ack, 'safety rules require explicit acknowledgment');
     }
 }

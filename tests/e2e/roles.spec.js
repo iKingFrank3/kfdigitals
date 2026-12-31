@@ -30,7 +30,7 @@ const CREDS = {
 const STAFF_GETS = [
   '/staff', '/staff/customers', '/staff/customers/9', '/staff/team',
   '/staff/leads', '/staff/sites/edit', '/staff/sites/frame',
-  '/staff/inbox', '/staff/reports', '/staff/reports/data', '/staff/email',
+  '/staff/inbox', '/staff/email',
   '/staff/health', '/staff/funnel',
   '/staff/growth/orders', '/staff/growth/domains', '/staff/growth/hosting', '/staff/growth/exports',
 ];
@@ -225,7 +225,7 @@ test('va(assigned): admin-only and ungranted-cap pages 403', async ({ page }) =>
   test.skip(!CREDS.va.email, 'VA_EMAIL/VA_PASSWORD not set');
   await login(page, CREDS.va);
   for (const p of ['/staff/team', '/staff/email', '/staff/health',
-                   '/staff/reports', '/staff/reports/data']) {
+                   ]) {
     const r = await getRaw(page, p);
     expect(r.status, p).toBe(403);
     await pause();
@@ -262,7 +262,7 @@ test('va(assigned): POST to admin-only endpoints is denied', async ({ page }) =>
   await login(page, CREDS.va);
   await page.goto(BASE + '/staff', { waitUntil: 'domcontentloaded' });
   for (const p of ['team/create', 'team/assign', 'customers/impersonate',
-                   'customers/set-plan', 'leads/owner', 'production/assign', 'email/test']) {
+                   'customers/set-plan', 'leads/owner', 'email/test']) {
     const r = await staffPost(page, p, {});
     expect(r.status, 'POST /staff/' + p).toBe(403);
     await pause();
@@ -274,14 +274,14 @@ test('va(assigned): POST to admin-only endpoints is denied', async ({ page }) =>
 
 // ----------------------------------------------- VA (unassigned: va.e2e) ---
 
-test('va(unassigned): customer detail redirects to list, reports 403', async ({ page }) => {
+test('va(unassigned): customer detail redirects to list, growth 403', async ({ page }) => {
   test.skip(!CREDS.va2.email, 'VA2_EMAIL/VA2_PASSWORD not set');
   await login(page, CREDS.va2);
   const r = await getRaw(page, '/staff/customers/9');
   expect(r.status).toBe(302);
   expect(new URL(r.location).pathname).toContain('/staff/customers');
 
-  const rep = await getRaw(page, '/staff/reports');
+  const rep = await getRaw(page, '/staff/growth/orders');
   expect(rep.status).toBe(403);
 
   await page.goto(BASE + '/staff/customers', { waitUntil: 'domcontentloaded' });

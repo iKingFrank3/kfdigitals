@@ -53,11 +53,11 @@ final class VaCapabilitiesTest extends CIUnitTestCase
     public function testPhaseTwoRegistryShape(): void
     {
         $p2 = StaffCapabilities::phase(2);
-        foreach (['customers.view', 'inbox.manage', 'funnel.view', 'reports.view'] as $key) {
+        foreach (['customers.view', 'inbox.manage', 'funnel.view'] as $key) {
             $this->assertContains($key, $p2);
             $this->assertSame(2, StaffCapabilities::all()[$key]['phase']);
         }
-        $this->assertCount(4, $p2);
+        $this->assertCount(3, $p2);
         // Phase-2 caps are enforced but NOT in the VA default set.
         foreach ($p2 as $key) {
             $this->assertNotContains($key, StaffCapabilities::defaultVaSet());
@@ -208,14 +208,14 @@ final class VaCapabilitiesTest extends CIUnitTestCase
     {
         $routes = file_get_contents(ROOTPATH . 'app/Config/Routes.php');
         // New Phase-2 endpoints.
-        foreach (['inbox/assign', 'leads/claim', 'reports'] as $r) {
+        foreach (['inbox/assign', 'leads/claim'] as $r) {
             $this->assertStringContainsString("'{$r}'", $routes, $r . ' route missing');
         }
         // Cap filters actually attached (not just declared). Comma form —
         // 'staff:cap,X' — is the only syntax CI4 preserves; 'cap:X'
         // (second colon) gets dropped by Filters::getCleanName.
         foreach (['staff:cap,customers.view', 'staff:cap,inbox.manage',
-                  'staff:cap,funnel.view', 'staff:cap,reports.view',
+                  'staff:cap,funnel.view',
                   'staff:cap,leads.assign'] as $f) {
             $this->assertStringContainsString($f, $routes, $f . ' filter missing');
         }
@@ -238,8 +238,8 @@ final class VaCapabilitiesTest extends CIUnitTestCase
         // ['cap','x']; a lone 'cap:x' string must also work. Regression:
         // the old parser only checked str_starts_with('cap:') so the
         // split form silently matched nothing → all cap routes open.
-        $this->assertSame(['reports.view'],
-            \App\Filters\StaffAuth::capArgs(['cap', 'reports.view']));
+        $this->assertSame(['customers.view'],
+            \App\Filters\StaffAuth::capArgs(['cap', 'customers.view']));
         $this->assertSame(['inbox.manage'],
             \App\Filters\StaffAuth::capArgs(['cap:inbox.manage']));
         $this->assertSame(['a.b', 'c.d'],

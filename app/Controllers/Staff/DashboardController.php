@@ -55,19 +55,6 @@ class DashboardController extends StaffBase
             ->join('users u', 'u.id = o.buyer_user_id', 'left')
             ->orderBy('o.id', 'DESC')->limit(10)->get()->getResultArray();
 
-        // ---- admin triage --------------------------------------------------
-        if ($this->isAdmin()) {
-            if ($db->tableExists('va_onboarding')) {
-                $counts['awaiting_signoff'] = $db->table('va_onboarding')
-                    ->where('status', 'awaiting_signoff')->countAllResults();
-            }
-            if ($db->tableExists('va_daily_reports')) {
-                $counts['reports_missing'] = count(
-                    (new \App\Services\VaMetricsService($db))->missingReports(date('Y-m-d'))
-                );
-            }
-        }
-
         return $this->response->setBody($this->staffView('dashboard', [
             'counts'   => $counts,
             'pipeline' => $pipeline,

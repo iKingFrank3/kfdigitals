@@ -33,26 +33,12 @@ class TeamController extends StaffBase
             }
         }
 
-        // Onboarding status per VA for the Academy sign-off column.
-        $academy = new \App\Services\AcademyService($this->db);
-        $onboarding = [];
-        foreach ($team as $s) {
-            if (($s['role'] ?? '') === 'va') {
-                $ob = $academy->row((int) $s['id']);
-                $onboarding[(int) $s['id']] = [
-                    'status'  => $ob['status'] ?? 'not_started',
-                    'percent' => $academy->progress((int) $s['id'])['percent'] ?? 0,
-                ];
-            }
-        }
-
         return $this->response->setBody($this->staffView('team', [
             'team'       => $team,
             'customers'  => $customers,
             'assigns'    => $assigns,
             'caps'       => $caps,
             'registry'   => \App\Config\StaffCapabilities::all(),
-            'onboarding' => $onboarding,
         ], 'team', 'Team | KF Staff'));
     }
 
@@ -125,16 +111,6 @@ class TeamController extends StaffBase
             'is_active'     => 1,
         ]);
         $newId = (int) $this->db->insertID();
-        // New VAs enter the Academy instead of getting working tools:
-        // the onboarding row puts the hard gate in force from first
-        // login, and AcademyService::signOff() grants the default
-        // capability set once an admin approves them.
-        if ($this->db->tableExists('va_onboarding')) {
-            $this->db->table('va_onboarding')->ignore(true)->insert([
-                'user_id' => $newId,
-                'status'  => 'not_started',
-            ]);
-        }
         log_message('warning', "staff team/create: admin#{$this->staff['id']} created va {$email}");
         $this->audit('team.create', 'user', $newId, ['email' => $email]);
         return $this->ok(['message' => "VA {$email} created"]);

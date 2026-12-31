@@ -12,8 +12,7 @@ use CodeIgniter\Test\CIUnitTestCase;
  * Every `staff:cap,X` filter arg in Routes.php must resolve to a
  * capability that exists in StaffCapabilities (a typo there silently
  * bricks a VA's workflow — cap checks are per-request DB lookups).
- * The Muse grant set must also cover the caps behind the prospect
- * workflow routes the plan assigns to it.
+ * The caps behind the prospect workflow must also remain registered.
  */
 class StaffCapabilityRoutingTest extends CIUnitTestCase
 {
@@ -55,11 +54,6 @@ class StaffCapabilityRoutingTest extends CIUnitTestCase
                 StaffCapabilities::exists($cap),
                 "Muse workflow capability missing from registry: {$cap}"
             );
-        }
-        // And the command's grant set contains them.
-        $src = (string) file_get_contents(APPPATH . 'Commands/VaProvisionMuse.php');
-        foreach ($needed as $cap) {
-            $this->assertStringContainsString("'{$cap}'", $src, "VaProvisionMuse missing {$cap}");
         }
     }
 

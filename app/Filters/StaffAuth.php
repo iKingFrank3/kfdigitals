@@ -47,16 +47,6 @@ class StaffAuth implements FilterInterface
         }
         $_SESSION['staff_role'] = $role;
 
-        // ---- VA onboarding gate ----------------------------------------
-        // A VA whose va_onboarding.status isn't 'complete' is locked to
-        // the Academy plus read-only tour pages until an admin signs off.
-        if ($role === 'va') {
-            $gate = $this->onboardingGate($request, (int) $_SESSION['user']['id']);
-            if ($gate !== null) {
-                return $gate;
-            }
-        }
-
         if (in_array('admin', (array) $arguments, true) && $role !== 'admin') {
             if ($request->isAJAX() || $request->getMethod() === 'post') {
                 return service('response')->setStatusCode(403)
@@ -88,57 +78,6 @@ class StaffAuth implements FilterInterface
         }
 
         return null;
-    }
-
-    /**
-     * VA onboarding gate. Returns a redirect/403 response when the VA is
-     * still in training, or null when they may proceed (complete VAs and
-     * requests on the training allowlist).
-     *
-     * Allowlist:
-     *   GET  /staff, /staff/academy*, /staff/today, /staff/scripts,
-     *        /staff/leads (+/{id}/detail)    — read-only tour pages
-     *   POST /staff/academy/*                 — progress + quiz writes
-     * Everything else: GET → /staff/academy redirect, POST → 403 JSON.
-     */
-    private function onboardingGate(RequestInterface $request, int $userId)
-    {
-        $gated = (new \App\Services\AcademyService(\Config\Database::connect()))->isGated($userId);
-        if (! $gated) {
-            unset($_SESSION['va_training']);
-            return null;
-        }
-        $_SESSION['va_training'] = true;
-
-        $path = trim($request->getUri()->getPath(), '/');
-        $allowedGet = static function (string $p): bool {
-            if (in_array($p, ['staff', 'staff/today', 'staff/scripts',
-                              'staff/leads'], true)) {
-                return true;
-            }
-            return str_starts_with($p, 'staff/academy')
-                || (str_starts_with($p, 'staff/leads/') && str_ends_with($p, '/detail'));
-        };
-
-        $method = strtoupper($request->getMethod());
-        if (! in_array($method, ['GET', 'HEAD'], true)) {
-            if (str_starts_with($path, 'staff/academy')) {
-                return null;
-            }
-            return service('response')->setStatusCode(403)->setJSON([
-                'success' => false,
-                'message' => 'Finish onboarding first — the Academy unlocks your working tools.',
-            ]);
-        }
-        if ($allowedGet($path)) {
-            return null;
-        }
-        // Relative redirect — redirect()->to() builds an absolute URL from
-        // app.baseURL, which would bounce a gated VA off the current host
-        // (staging baseURL points at the primary domain) and lose the session.
-        return service('response')
-            ->setStatusCode(302)
-            ->setHeader('Location', '/staff/academy');
     }
 
     /**

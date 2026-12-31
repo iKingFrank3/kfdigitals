@@ -168,16 +168,4 @@ test.describe('VA operations — Phase 1', () => {
     expect([403, 404, 422]).toContain(r.status);
   });
 
-  test('reports page honors reports.view grant state', async ({ page }) => {
-    await login(page, VA);
-    const res = await page.request.get(BASE + '/staff/reports');
-    console.log('GET /staff/reports -> ' + res.status());
-    // reports.view is ungranted by default (new surface) — 403 acceptable.
-    if (res.status() === 200) {
-      const html = await res.text();
-      expect(html).toContain('Interactions');
-    } else {
-      expect(res.status()).toBe(403);
-    }
-  });
 });

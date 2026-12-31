@@ -41,10 +41,6 @@ $qcard = function ($label, $val, $href, $icon, bool $hot = false) {
         <?php if (isset($pipeline['work_items'])): ?>
         <?= $qcard('Work queue', $pipeline['work_items'], '/staff/growth/work', 'fa-list-check', ($pipeline['work_items'] ?? 0) > 0) ?>
         <?php endif; ?>
-        <?php if (isset($counts['awaiting_signoff']) || isset($counts['reports_missing'])): ?>
-        <?= $qcard('Awaiting sign-off', $counts['awaiting_signoff'] ?? 0, '/staff/academy/admin', 'fa-user-graduate', ($counts['awaiting_signoff'] ?? 0) > 0) ?>
-        <?= $qcard('Reports missing today', $counts['reports_missing'] ?? 0, '/staff/reports/daily', 'fa-clipboard-check', ($counts['reports_missing'] ?? 0) > 0) ?>
-        <?php endif; ?>
     </div>
 
     <div class="glass rounded-2xl p-5" data-tour="dash-recent">
@@ -70,4 +66,3 @@ $qcard = function ($label, $val, $href, $icon, bool $hot = false) {
         <?php endif; ?>
     </div>
 </div>
-<?= \App\Academy\Tours::script('dashboard', 'tour.dashboard') ?>

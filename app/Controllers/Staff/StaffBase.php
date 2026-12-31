@@ -68,14 +68,6 @@ class StaffBase extends BaseController
     /** Gate a controller action on a capability; returns 403 JSON on miss. */
     protected function requireCap(string $cap)
     {
-        // Gated VAs in training mode may GET the tour pages the onboarding
-        // gate allows (StaffAuth allowlist). Their POSTs never reach here —
-        // the filter 403s every non-Academy write — so the cap check on a
-        // GET only broke the Academy tours.
-        if (! empty($_SESSION['va_training'])
-            && in_array(strtoupper((string) $this->request->getMethod()), ['GET', 'HEAD'], true)) {
-            return null;
-        }
         if ($this->can($cap)) {
             return null;
         }

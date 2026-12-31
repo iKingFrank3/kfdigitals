@@ -61,11 +61,6 @@ class StaffCapabilities
             'description' => 'Funnel analytics pages.',
             'phase'       => 2,
         ],
-        'reports.view' => [
-            'label'       => 'View reports',
-            'description' => 'Staff activity and pipeline reports (own stats for VAs).',
-            'phase'       => 2,
-        ],
         // ---- Phase 3 — growth platform (docs/growth/ARCHITECTURE.md §capability list).
         // Declared for the grant workflow; enforcement lands per growth phase.
         // Grant only specific scopes — Muse defaults exclude billing, secret access,

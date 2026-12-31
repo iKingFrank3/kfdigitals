@@ -41,7 +41,7 @@ class GrowthLeadsController extends StaffBase
         unset($row);
 
         return $this->staffView('growth/leads', [
-            'title'   => 'Consumer leads | Growth',
+            'title'   => 'Leads | Growth',
             'rows'    => $rows,
             'filters' => $filters,
             'markets' => $this->db->table('markets')->select('id, service_name, geo_name')

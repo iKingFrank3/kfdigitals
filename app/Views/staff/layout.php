@@ -6,19 +6,6 @@ $can = $can ?? static fn (string $cap): bool => $isAdmin;
 $nav = [
     ['dashboard', '/staff',          'fa-gauge-high',   'Dashboard'],
 ];
-// VA daily ops + academy — always visible to staff; the onboarding
-// gate (StaffAuth) decides what actually loads.
-$training = !empty($_SESSION['va_training']);
-if ($training) {
-    $nav[] = ['academy', '/staff/academy', 'fa-graduation-cap', 'Academy'];
-    $nav[] = ['today',   '/staff/today',   'fa-calendar-day',   'Today'];
-    $nav[] = ['scripts', '/staff/scripts', 'fa-message',        'Scripts'];
-} else {
-    $nav[] = ['today',    '/staff/today',    'fa-calendar-day',   'Today'];
-    $nav[] = ['academy',  '/staff/academy',  'fa-graduation-cap', 'Academy'];
-    $nav[] = ['scripts',  '/staff/scripts',  'fa-message',        'Scripts'];
-    $nav[] = ['scorecard','/staff/scorecard','fa-chart-line',     'Scorecard'];
-}
 // Cap-gated entries: appear only for staff holding the capability.
 // ['_hdr', 'Label'] renders a section header, not a link — keeps the
 // flat nav array while grouping by business line.
@@ -26,7 +13,7 @@ $sales = [];
 if ($can('customers.view')) {
     $sales[] = ['customers', '/staff/customers','fa-users', 'Customers'];
 }
-$sales[] = ['leads', '/staff/leads', 'fa-user-plus', 'Leads'];
+$sales[] = ['leads', '/staff/leads', 'fa-user-plus', 'Prospects'];
 if ($can('inbox.manage')) {
     $sales[] = ['inbox', '/staff/inbox', 'fa-inbox', 'Inbox'];
 }
@@ -58,7 +45,7 @@ if ($can('providers.view')) {
     $growth[] = ['growth-providers', '/staff/growth/providers', 'fa-id-card', 'Providers'];
 }
 if ($can('consumer_leads.view')) {
-    $growth[] = ['growth-leads', '/staff/growth/leads', 'fa-address-book', 'Consumer leads'];
+    $growth[] = ['growth-leads', '/staff/growth/leads', 'fa-address-book', 'Leads'];
     $growth[] = ['growth-demand', '/staff/growth/demand', 'fa-chart-line', 'Demand'];
 }
 if ($can('workitems.view')) {
@@ -70,12 +57,7 @@ if ($growth) {
 }
 
 $admin = [];
-if ($can('reports.view')) {
-    $admin[] = ['reports', '/staff/reports', 'fa-chart-column', 'Reports'];
-}
 if ($isAdmin) {
-    $admin[] = ['reports-daily', '/staff/reports/daily', 'fa-clipboard-check', 'Daily reports'];
-    $admin[] = ['academy-admin', '/staff/academy/admin', 'fa-user-graduate',   'Academy admin'];
     $admin[] = ['email',  '/staff/email',  'fa-envelope-open-text', 'Email'];
     $admin[] = ['compliance', '/staff/compliance', 'fa-shield-halved', 'Compliance'];
     $admin[] = ['team',   '/staff/team',   'fa-people-group',       'Team'];
@@ -160,18 +142,11 @@ $link = function ($n) use ($active) {
             <a href="/" target="_blank" class="text-xs text-gray-500 hover:text-gray-300"><i class="fas fa-arrow-up-right-from-square mr-1"></i>View site</a>
         </header>
         <main class="flex-1 overflow-y-auto">
-            <?php if (!empty($_SESSION['va_training'])): ?>
-            <div class="bg-amber-500/15 border-b border-amber-500/30 px-6 py-2 text-xs text-amber-200 flex items-center justify-between">
-                <span><i class="fas fa-graduation-cap mr-1"></i><b>Training mode</b> — finish the Academy and get admin sign-off to unlock your working tools.</span>
-                <a href="/staff/academy" class="font-semibold text-amber-100 hover:underline">Continue training →</a>
-            </div>
-            <?php endif; ?>
             <?= $body ?? '' ?>
         </main>
     </div>
 </div>
 <div id="toast"></div>
-<script src="/assets/js/staff-tour.js" defer></script>
 <script>
 window.STAFF = { csrfName: <?= json_encode(csrf_token()) ?>, csrf: <?= json_encode(csrf_hash()) ?> };
 window.staffPost = function (path, data) {

@@ -92,7 +92,7 @@ class LeadsController extends StaffBase
             'page'         => $page,
             'pages'        => (int) max(1, ceil($total / $per)),
             'total'        => $total,
-        ], 'leads', 'Leads | KF Staff'));
+        ], 'leads', 'Prospects | KF Staff'));
     }
 
     /** POST {id, status} — transition lead_status (ownership-gated). */
