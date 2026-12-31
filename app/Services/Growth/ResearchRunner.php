@@ -133,17 +133,27 @@ class ResearchRunner
         }
 
         $now = gmdate('Y-m-d H:i:s');
-        $this->db->table('research_runs')->insert([
-            'schedule_id'  => null,
-            'market_id'    => $marketId,
-            'requested_by' => $requestedBy,
-            'trigger_type' => $trigger,
-            'run_key'      => $key,
-            'filters'      => json_encode($filters),
-            'status'       => 'queued',
-            'created_at'   => $now,
-        ]);
-        $runId = (int) $this->db->insertID();
+        try {
+            $this->db->table('research_runs')->insert([
+                'schedule_id'  => null,
+                'market_id'    => $marketId,
+                'requested_by' => $requestedBy,
+                'trigger_type' => $trigger,
+                'run_key'      => $key,
+                'filters'      => json_encode($filters),
+                'status'       => 'queued',
+                'created_at'   => $now,
+            ]);
+            $runId = (int) $this->db->insertID();
+        } catch (\Throwable $e) {
+            // run_key UNIQUE: identical market+filters already ran this
+            // minute — converge on that row instead of erroring out.
+            $existing = $this->db->table('research_runs')->where('run_key', $key)->get()->getRowArray();
+            if ($existing) {
+                return ['id' => (int) $existing['id'], 'created' => false, 'overlap' => true];
+            }
+            throw $e;
+        }
 
         if ($enqueue) {
             $queue = new JobQueue($this->db);
@@ -227,7 +237,7 @@ class ResearchRunner
     public function execute(int $runId, bool $dryRun = false): string
     {
         $run = $this->db->table('research_runs')->where('id', $runId)->get()->getRowArray();
-        if (! $run || in_array($run['status'], ['complete', 'cancelled'], true)) {
+        if (! $run || in_array($run['status'], ['complete', 'cancelled', 'running', 'partial'], true)) {
             return $run['status'] ?? 'failed';
         }
 

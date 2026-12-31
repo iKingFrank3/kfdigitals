@@ -98,14 +98,33 @@ class GrowthMuse extends BaseCommand
         $scoring  = new MarketScoring($db, $evidence);
         $runner   = new ResearchRunner($db, $registry, $scoring, new KeywordIntelligence($db), new AdapterRegistry());
 
-        // ---- 1. register ----------------------------------------------------
-        $marketIds = [];
+        // ---- 1. register + seed keywords ------------------------------------
+        // keyword_api measures market_keywords rows — without seeded
+        // keywords the source captures nothing. Seed the obvious
+        // transactional phrases per market; staff can refine after.
+        $kw         = new KeywordIntelligence($db);
+        $marketIds  = [];
+        $markets    = [];
         foreach ($candidates as $cand) {
             $row = $registry->register($cand['service'], $cand['geo_type'], $cand['geo']);
-            if ($row) {
-                $marketIds[] = (int) $row['id'];
-            } else {
+            if (! $row) {
                 CLI::write("skip (invalid): {$cand['service']} @ {$cand['geo_type']}", 'yellow');
+                continue;
+            }
+            $marketIds[] = (int) $row['id'];
+            $markets[]   = $row;
+            if (! $dryRun) {
+                $geo = (string) ($row['geo_name'] ?? '');
+                $svc = (string) ($row['service_name'] ?? '');
+                foreach ([
+                    "{$svc} {$geo}",
+                    "{$svc} near me {$geo}",
+                    "best {$svc} {$geo}",
+                    "affordable {$svc} {$geo}",
+                    "{$svc} company {$geo}",
+                ] as $phrase) {
+                    $kw->upsertKeyword((int) $row['id'], $phrase, 'transactional');
+                }
             }
         }
         CLI::write('registered ' . count($marketIds) . ' markets', 'green');
