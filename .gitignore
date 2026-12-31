@@ -44,6 +44,7 @@ $RECYCLE.BIN/
 .env
 .env.deploy
 .env.deploy.local
+.env.production
 .vagrant
 Vagrantfile
 
