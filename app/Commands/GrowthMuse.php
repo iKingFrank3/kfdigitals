@@ -114,15 +114,19 @@ class GrowthMuse extends BaseCommand
             $marketIds[] = (int) $row['id'];
             $markets[]   = $row;
             if (! $dryRun) {
-                $geo = (string) ($row['geo_name'] ?? '');
+                // No commas — DataForSEO treats them literally and
+                // geo-qualified long-tail returns no volume. Mix head
+                // terms (national demand) with clean geo phrases.
+                $geo = trim(str_replace(',', '', (string) ($row['geo_name'] ?? '')));
                 $svc = (string) ($row['service_name'] ?? '');
-                foreach ([
+                foreach (array_unique([
+                    $svc,
                     "{$svc} {$geo}",
-                    "{$svc} near me {$geo}",
-                    "best {$svc} {$geo}",
-                    "affordable {$svc} {$geo}",
+                    "{$svc} near me",
+                    "{$svc} in {$geo}",
+                    "{$svc} cost {$geo}",
                     "{$svc} company {$geo}",
-                ] as $phrase) {
+                ]) as $phrase) {
                     $kw->upsertKeyword((int) $row['id'], $phrase, 'transactional');
                 }
             }
